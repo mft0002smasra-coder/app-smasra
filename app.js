@@ -324,8 +324,7 @@ const MENU_STRUCTURE = [
   {
     key: "koku", label: "KOKU", icon: "trophy",
     children: [
-      { href: "koku.html", icon: "trophy", label: "Kokurikulum" },
-      { href: "koku-web.html", icon: "chart", label: "Laman Web Koku" },
+      { href: "koku.html", icon: "trophy", label: "Pengurusan Koku" },
       { href: "koku-pilih.html", icon: "graduate", label: "Pilih Koku (Murid)" },
     ],
   },
