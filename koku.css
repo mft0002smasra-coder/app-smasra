@@ -233,3 +233,8 @@ html.kk-html ::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
 .kk-side:hover { scrollbar-color: rgba(148,163,184,.28) transparent; }
 .kk-side::-webkit-scrollbar-thumb { background: transparent !important; }
 .kk-side:hover::-webkit-scrollbar-thumb { background: rgba(148,163,184,.22) !important; background-clip: padding-box !important; }
+.kk-hd { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+.kk-tarikh-k { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--dim); }
+.kk-tarikh-k b { color: var(--t); }
+.kk-hrow .kk-in.lebar { width: 120px; }
+.kk-hrow select { height: 36px; border-radius: 10px; border: 1px solid #243249; background: #0B1220; color: #E6EDF7; padding: 0 8px; }

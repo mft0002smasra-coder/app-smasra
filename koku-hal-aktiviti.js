@@ -3,6 +3,7 @@
 
 /* ====================== PERJUMPAAN & KEHADIRAN ====================== */
 const STATUS_H = { H: ["Hadir", "hijau"], T: ["Tidak hadir", "merah"], K: ["Berkebenaran", "kuning"] };
+const STATUS_G = { H: ["Hadir", "hijau"], T: ["Tidak hadir", "merah"], K: ["Urusan rasmi", "kuning"] };
 PG.perjumpaan = (el) => {
   const u = unitAktif(isPny());
   if (!u) return (el.innerHTML = hdr("AKTIVITI", "Perjumpaan & kehadiran") + `<div class="kk-empty">${isPny() ? "Belum ada unit." : "Anda belum ditetapkan sebagai guru penasihat mana-mana unit."}</div>`);
@@ -10,12 +11,13 @@ PG.perjumpaan = (el) => {
   const pj = KK.D.perjumpaan.filter((p) => p.unit === u.id).sort((a, b) => (+b.kali || 0) - (+a.kali || 0) || String(b.tarikh).localeCompare(String(a.tarikh)));
   const n = ahliUnit(u.id).length, bol = bolehUnit(u);
   const rows = pj.map((p) => { const h = Object.values(p.hadir || {}).filter((x) => x === "H").length, t = Object.keys(p.hadir || {}).length;
-    return Object.assign([`<b>${E(p.kali || "–")}</b>`, tarikhP(p.tarikh), E(p.aktiviti || ""), `${h} / ${t} <small class="kk-dim">(${pct(h, t)}%)</small>`, p.status === "hantar" ? pill("Dihantar", "hijau") : pill("Draf", "kuning")], { _a: "bukaPerjumpaan", _id: p.id }); });
+    const g = Object.values(p.hadirGuru || {}), gh = g.filter((x) => x === "H").length;
+    return Object.assign([`<b>${E(p.kali || "–")}</b>`, hariP(p.tarikh) + ", " + tarikhP(p.tarikh), E(p.aktiviti || ""), `${h} / ${t} <small class="kk-dim">(${pct(h, t)}%)</small>`, g.length ? gh + " / " + g.length : "–", p.status === "hantar" ? pill("Dihantar", "hijau") : pill("Draf", "kuning")], { _a: "bukaPerjumpaan", _id: p.id }); });
   el.innerHTML = hdr("AKTIVITI", "Perjumpaan & kehadiran", "Laporan perjumpaan mingguan (OPR) dan kehadiran ahli. Bilangan perjumpaan yang dihadiri terus dikira ke markah Kehadiran PAJSK (maksimum 12 kali = 40 markah).",
     `<a class="kk-btn" href="#/opr?unit=${E(u.id)}">Cetak OPR</a>` + (bol ? `<a class="kk-btn pri" href="#/perjumpaan?unit=${E(u.id)}&baru=1">Perjumpaan baharu</a>` : "")) +
     `<div class="kk-tapis"><label class="kk-fld"><span>Unit</span>${pilihUnitSel(u.id, isPny())}</label></div>` +
     kpis([["Ahli", n, JW[u.jenis]], ["Perjumpaan", pj.length, "#22D3EE"], ["Dihantar", pj.filter((p) => p.status === "hantar").length, "#34D399"], ["Purata kehadiran", (() => { const a = pj.reduce((s, p) => s + Object.values(p.hadir || {}).filter((x) => x === "H").length, 0), b = pj.reduce((s, p) => s + Object.keys(p.hadir || {}).length, 0); return b ? pct(a, b) + "%" : "–"; })(), "#A78BFA"]]) +
-    tcard(u.nama, ["Kali", "Tarikh", "Aktiviti", "Hadir", "Status"], rows, { min: 620, kosong: "Belum ada perjumpaan direkodkan." });
+    tcard(u.nama, ["Kali", "Tarikh", "Aktiviti", "Murid hadir", "Guru hadir", "Status"], rows, { min: 620, kosong: "Belum ada perjumpaan direkodkan." });
 };
 A.bukaPerjumpaan = (el) => pergi("perjumpaan", { unit: KK.q.unit || (KK.D.perjumpaan.find((p) => p.id === el.dataset.id) || {}).unit, id: el.dataset.id });
 function borangPerjumpaan(el, u, p) {
@@ -25,6 +27,12 @@ function borangPerjumpaan(el, u, p) {
   if (!p) ahli.forEach((a) => { hadir[a.murid] = "H"; });
   KK._hadir = hadir;
   const ro = !bol ? "disabled" : "";
+  const guru = (u.penasihat || []).slice();
+  const hadirGuru = Object.assign({}, p ? p.hadirGuru || {} : {});
+  guru.forEach((e) => { if (!hadirGuru[e]) hadirGuru[e] = p && p.hadirGuru ? "T" : "H"; });
+  KK._hadirGuru = hadirGuru;
+  const barisGuru = guru.map((e) => `<div class="kk-hrow"><div class="kk-two"><b>${E(namaStaf(e))}</b><small>Guru penasihat</small></div>
+    <button type="button" class="kk-hbtn h-${hadirGuru[e]}" data-a="kitarHadirGuru" data-e="${E(e)}" ${ro}>${E(STATUS_G[hadirGuru[e]][0])}</button></div>`).join("");
   const baris = ahli.map((a) => `<div class="kk-hrow"><div class="kk-two"><b>${E(a.m.nama)}</b><small>${E(a.m.kelas)}${a.jawatan && a.jawatan !== "Ahli Biasa" ? " · " + E(a.jawatan) : ""}</small></div>
     <button type="button" class="kk-hbtn h-${hadir[a.murid] || "T"}" data-a="kitarHadir" data-k="${E(a.murid)}" ${ro}>${E(STATUS_H[hadir[a.murid] || "T"][0])}</button></div>`).join("");
   el.innerHTML = `<a class="kk-back" href="#/perjumpaan?unit=${E(u.id)}">← Senarai perjumpaan</a>` +
@@ -32,7 +40,7 @@ function borangPerjumpaan(el, u, p) {
     `<form id="kk-pj" class="kk-grid-side2">
       <section class="kk-card"><div class="kk-card-h"><h2>Butiran perjumpaan</h2></div>
         <div class="kk-row">${fld("Kali ke", inp("kali", kali, 'type="number" min="1" required ' + ro))}${fld("Tarikh", inp("tarikh", p ? p.tarikh : hariIni(), 'type="date" required ' + ro))}</div>
-        <div class="kk-row">${fld("Masa", inp("masa", p ? p.masa : (KK.T.sekolah && KK.T.sekolah.masaKoku) || "2.30 – 4.00 ptg", ro))}${fld("Tempat", inp("tempat", p ? p.tempat : "", ro))}</div>
+        <div class="kk-row">${fld("Masa", inp("masa", p ? p.masa : (KK.T.sekolah && KK.T.sekolah.masaKoku) || "2.30 – 5.30 ptg", ro))}${fld("Tempat", inp("tempat", p ? p.tempat : "", ro))}</div>
         ${fld("Aktiviti", inp("aktiviti", p ? p.aktiviti : "", 'required placeholder="cth. Latihan pidato" ' + ro))}
         ${fld("Rumusan / refleksi", `<textarea name="rumusan" rows="4" ${ro}>${E(p ? p.rumusan : "")}</textarea>`)}
         ${fld("Pautan gambar (pilihan)", inp("gambar", p ? (p.gambar || []).join(" ") : "", 'placeholder="Muat naik di bawah atau tampal pautan" ' + ro))}
@@ -41,6 +49,7 @@ function borangPerjumpaan(el, u, p) {
       </section>
       <section class="kk-card"><div class="kk-card-h"><h2>Kehadiran ahli (${ahli.length})</h2>${bol ? `<button type="button" class="kk-link" data-a="semuaHadir">Tanda semua hadir</button>` : ""}</div>
         <div class="kk-hring" id="kk-hring"></div>${baris || `<p class="kk-dim">Unit ini belum ada ahli. Tambah ahli di <a href="#/unit?id=${E(u.id)}">Unit & keahlian</a>.</p>`}</section>
+      <section class="kk-card"><div class="kk-card-h"><h2>Kehadiran guru penasihat (${guru.length})</h2></div>${barisGuru || `<p class="kk-dim">Unit ini belum ada guru penasihat.</p>`}</section>
     </form>`;
   ringkasHadir();
   const f = $("#kk-pj");
@@ -50,7 +59,7 @@ function borangPerjumpaan(el, u, p) {
     if (!d.tarikh || !d.aktiviti) return toast("Isi tarikh dan aktiviti.");
     const rek = Object.assign({}, p || { id: uid(), tahun: KK.tahun, unit: u.id }, {
       kali: +d.kali || kali, tarikh: d.tarikh, masa: d.masa, tempat: d.tempat, aktiviti: d.aktiviti, rumusan: d.rumusan,
-      gambar: String(d.gambar || "").split(/\s+/).filter((x) => /^https:\/\//.test(x)).slice(0, 4), hadir: KK._hadir, status: st
+      gambar: String(d.gambar || "").split(/\s+/).filter((x) => /^https:\/\//.test(x)).slice(0, 4), hadir: KK._hadir, hadirGuru: KK._hadirGuru, status: st
     });
     $$("button[type=submit]", f).forEach((b) => { b.disabled = true; });
     try { await simpan("perjumpaan", [rek], st === "hantar" ? "Laporan dihantar." : "Draf disimpan."); pergi("perjumpaan", { unit: u.id }); }
@@ -64,6 +73,10 @@ function ringkasHadir() {
 A.kitarHadir = (el) => {
   const k = el.dataset.k, s = { H: "T", T: "K", K: "H" }[KK._hadir[k] || "T"];
   KK._hadir[k] = s; el.className = "kk-hbtn h-" + s; el.textContent = STATUS_H[s][0]; ringkasHadir();
+};
+A.kitarHadirGuru = (el) => {
+  const e = el.dataset.e, s = { H: "T", T: "K", K: "H" }[KK._hadirGuru[e] || "T"];
+  KK._hadirGuru[e] = s; el.className = "kk-hbtn h-" + s; el.textContent = STATUS_G[s][0];
 };
 A.semuaHadir = () => { $$("[data-a=kitarHadir]").forEach((b) => { KK._hadir[b.dataset.k] = "H"; b.className = "kk-hbtn h-H"; b.textContent = "Hadir"; }); ringkasHadir(); };
 A.buangPj = (el) => sahkan("Buang laporan perjumpaan ini? Kehadirannya tidak lagi dikira dalam PAJSK.", async () => { await buang("perjumpaan", [el.dataset.id], "Perjumpaan dibuang."); pergi("perjumpaan", { unit: KK.q.unit }); }, "Buang");
@@ -129,6 +142,7 @@ A.programBaru = () => modal("Program baharu", borangProgram(), async (f) => {
 });
 A.suntingProgram = (el) => {
   const p = KK.D.program.find((x) => x.id === el.dataset.id); if (!p) return;
+  if (p.kategori === "pertandingan") return pergi("oprluar", { id: p.id });
   const bol = isPny() || (p.unit && bolehUnit(KK.unitMap.get(p.unit)));
   if (!bol) return modal(p.tajuk, `<p class="kk-p">${tarikhP(p.mula)}${p.tamat ? " – " + tarikhP(p.tamat) : ""}<br>${E(p.tempat || "")}<br>${E(p.catatan || "")}</p>`);
   modal("Sunting program", borangProgram(p), async (f) => {

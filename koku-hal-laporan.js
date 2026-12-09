@@ -58,7 +58,7 @@ function oprHtml(u, p) {
   const ahli = ahliUnit(u.id), h = Object.values(p.hadir || {}).filter((x) => x === "H").length, t = Object.keys(p.hadir || {}).length;
   const tidak = Object.keys(p.hadir || {}).filter((k) => p.hadir[k] !== "H").map((k) => (KK.muridMap.get(k) || { nama: k }).nama + (p.hadir[k] === "K" ? " (berkebenaran)" : ""));
   return `<div class="hal">${kop()}<h1>LAPORAN PERJUMPAAN KOKURIKULUM (OPR)</h1><h2>SESI ${KK.tahun}</h2>
-    <table>${[["Unit", JN[u.jenis] + " · " + u.nama], ["Perjumpaan kali ke", p.kali], ["Tarikh / masa", tarikhP(p.tarikh) + (p.masa ? " · " + p.masa : "")], ["Tempat", p.tempat || "–"], ["Aktiviti", p.aktiviti], ["Kehadiran", h + " / " + t + " (" + pct(h, t) + "%)"], ["Guru penasihat", (u.penasihat || []).map(namaStaf).join(", ")]].map((x) => `<tr><th style="width:150px">${E(x[0])}</th><td>${E(x[1])}</td></tr>`).join("")}</table>
+    <table>${[["Unit", JN[u.jenis] + " · " + u.nama], ["Perjumpaan kali ke", p.kali], ["Tarikh / masa", hariP(p.tarikh) + ", " + tarikhP(p.tarikh) + (p.masa ? " · " + p.masa : "")], ["Tempat", p.tempat || "–"], ["Aktiviti", p.aktiviti], ["Kehadiran murid", h + " / " + t + " (" + pct(h, t) + "%)"], ["Guru penasihat", (u.penasihat || []).map((e) => namaStaf(e) + (p.hadirGuru && p.hadirGuru[e] ? " (" + ({ H: "hadir", T: "tidak hadir", K: "urusan rasmi" }[p.hadirGuru[e]]) + ")" : "")).join(", ")]].map((x) => `<tr><th style="width:150px">${E(x[0])}</th><td>${E(x[1])}</td></tr>`).join("")}</table>
     <b>Rumusan / refleksi</b><p>${E(p.rumusan || "–")}</p>
     ${tidak.length ? `<b>Tidak hadir</b><p>${E(tidak.join(", "))}</p>` : ""}
     ${(p.gambar || []).length ? `<div class="gbr">${p.gambar.slice(0, 4).map((g) => `<img src="${E(g)}" alt="">`).join("")}</div>` : ""}
@@ -111,7 +111,8 @@ PG.tetapan = (el) => {
     `<div class="kk-grid2">
       <form class="kk-card" id="kk-t-sek"><div class="kk-card-h"><h2>Sekolah & sesi</h2></div>
         ${fld("Nama sekolah", inp("nama", s.nama || sekolahNama()))}${fld("Alamat (untuk slip & laporan)", inp("alamat", s.alamat))}
-        <div class="kk-row">${fld("Sesi aktif", inp("sesi", s.sesi || KK.tahun, 'type="number"'))}${fld("Masa perjumpaan lazim", inp("masaKoku", s.masaKoku, 'placeholder="2.30 – 4.00 ptg"'))}</div>
+        <div class="kk-row">${fld("Sesi aktif", inp("sesi", s.sesi || KK.tahun, 'type="number"'))}${fld("Masa perjumpaan (setiap Rabu)", inp("masaKoku", s.masaKoku || "2.30 – 5.30 ptg"))}</div>
+        ${fld("Pautan PPD (hantar OPR pertandingan luar)", inp("pautanPPD", s.pautanPPD, 'placeholder="https://… borang atau folder PPD"'))}
         ${fld("Nama pengetua (tandatangan slip)", inp("pengetua", s.pengetua))}<button class="kk-btn pri" type="submit">Simpan</button></form>
       <form class="kk-card" id="kk-t-per"><div class="kk-card-h"><h2>Peranan</h2></div>
         <p class="kk-dim">Admin App, Pentadbir, Pengetua, PK dan staf berjawatan Kokurikulum sentiasa ada akses penuh. Guru penasihat ditetapkan di setiap unit. Emel dipisahkan dengan koma.</p>
@@ -132,7 +133,7 @@ PG.tetapan = (el) => {
       <div id="kk-imp-pra"></div></section>`;
   const simpanBorang = (id, fn) => { $(id).onsubmit = async (e) => { e.preventDefault(); try { await fn(Object.fromEntries(new FormData(e.target)), e.target); render(); } catch (err) { toast(err.message, 5000); } }; };
   const emel = (t) => String(t || "").split(/[\s,;]+/).map((x) => x.toLowerCase().trim()).filter(Boolean);
-  simpanBorang("#kk-t-sek", (d) => simpanTetapan({ sekolah: { nama: d.nama, alamat: d.alamat, sesi: +d.sesi || KK.tahun, masaKoku: d.masaKoku, pengetua: d.pengetua } }));
+  simpanBorang("#kk-t-sek", (d) => simpanTetapan({ sekolah: { nama: d.nama, alamat: d.alamat, sesi: +d.sesi || KK.tahun, masaKoku: d.masaKoku, pengetua: d.pengetua, pautanPPD: /^https:\/\//.test(d.pautanPPD || "") ? d.pautanPPD : "" } }));
   simpanBorang("#kk-t-per", (d) => simpanTetapan({ peranan: { penyelaras: emel(d.penyelaras), sukan: emel(d.sukan), segak: emel(d.segak) } }));
   simpanBorang("#kk-t-mata", (d) => simpanTetapan({ mata: { emas: +d.emas || 0, perak: +d.perak || 0, gangsa: +d.gangsa || 0, md: String(d.md).split(/[\s,]+/).filter(Boolean).map(Number) } }));
   simpanBorang("#kk-t-rumah", (d, f) => {

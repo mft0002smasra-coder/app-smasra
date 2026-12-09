@@ -23,6 +23,8 @@ const pct = (a, b) => (b ? Math.round((a * 100) / b) : 0);
 const hariIni = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const BULAN = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"];
 const BULAN_PENUH = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];
+const HARI = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
+const hariP = (iso) => { const d = new Date(String(iso) + "T00:00:00"); return isNaN(d) ? "" : HARI[d.getDay()]; };
 const tarikhP = (iso) => { if (!iso) return "–"; const p = String(iso).split("-"); return p.length === 3 ? +p[2] + " " + BULAN[+p[1] - 1] + " " + p[0] : iso; };
 const kpOf = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const kOf = (kp, nama) => kpOf(kp) || "N:" + String(nama || "").toUpperCase().replace(/\s+/g, " ").trim();
@@ -116,11 +118,11 @@ const sekolahNama = () => (KK.T.sekolah && KK.T.sekolah.nama) || "SM Arab (JAIM)
 
 /* ---------------- menu & halaman ---------------- */
 const MENU = [
-  ["UTAMA", [["saya", "Koku saya"], ["dashboard", "Dashboard"], ["murid", "Data murid"], ["unit", "Unit & keahlian"], ["pilihan", "Pemilihan koku"]]],
-  ["AKTIVITI", [["perjumpaan", "Perjumpaan & kehadiran"], ["program", "Program & kalendar"], ["pencapaian", "Pencapaian & pertandingan"], ["jawatan", "Jawatan & pelibatan"]]],
+  ["UTAMA", [["saya", "Koku saya"], ["dashboard", "Dashboard"], ["murid", "Data murid"], ["unit", "Unit & keahlian"], ["penasihat", "Guru penasihat"], ["pilihan", "Pemilihan koku"]]],
+  ["AKTIVITI", [["perjumpaan", "Perjumpaan & kehadiran"], ["oprluar", "OPR pertandingan luar"], ["program", "Program & kalendar"], ["pencapaian", "Pencapaian & pertandingan"], ["jawatan", "Jawatan & pelibatan"]]],
   ["PENTAKSIRAN", [["pajsk", "Markah PAJSK"], ["gpa", "GPA, CGPA & merit 10%"], ["segak", "SEGAK & BMI"], ["bukti", "Sijil & bukti"]]],
   ["SUKAN", [["rumah", "Rumah sukan"], ["olahraga", "Olahraga"], ["md", "Merentas desa"], ["pingat", "Pungutan pingat"]]],
-  ["LAPORAN", [["slip", "Slip PAJSK"], ["kelas", "Keputusan kelas"], ["tl", "Senarai TL"], ["opr", "Laporan OPR"], ["gps", "Eksport GPS / IDME"]]],
+  ["LAPORAN", [["slip", "Slip PAJSK"], ["kelas", "Keputusan kelas"], ["kehadiran", "Kehadiran guru & murid"], ["tl", "Senarai TL"], ["opr", "Laporan OPR perjumpaan"], ["gps", "Eksport GPS / IDME"]]],
   ["SISTEM", [["tetapan", "Tetapan & import"]]]
 ];
 const LABEL = {}; MENU.forEach((g) => g[1].forEach((i) => { LABEL[i[0]] = i[1]; }));
