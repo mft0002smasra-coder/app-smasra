@@ -143,7 +143,6 @@ function layout() {
     <aside class="kk-side" id="kk-side" aria-label="Menu kokurikulum">
       <div class="kk-brand"><div class="kk-logo" aria-hidden="true">K</div><div><b>KOKURIKULUM</b><small>${E(sekolahNama().toUpperCase())}</small></div></div>
       ${MENU.map((g) => `<div class="kk-grp"><div class="kk-grp-t">${g[0]}</div>${g[1].map((i) => `<a href="#/${i[0]}" data-r="${i[0]}">${E(i[1])}</a>`).join("")}</div>`).join("")}
-      ${KK.mode === "app" ? `<div class="kk-grp"><a href="koku-web.html" target="_blank" rel="noopener">Buka laman web Koku ↗</a></div>` : `<div class="kk-grp"><a href="index.html">← Kembali ke app-smasra</a></div>`}
     </aside>
     <div class="kk-scrim" data-a="tutupMenu"></div>
     <div class="kk-main">
