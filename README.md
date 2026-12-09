@@ -122,3 +122,10 @@ const DB_API_URL = "PASTE_URL_APPS_SCRIPT_DATABASE_ANDA_DI_SINI";
 - Laporan A4 boleh dimuat turun sebagai PNG (guna pustaka html2canvas dimuat secara dinamik dari CDN)
 - Ikon "urus banner" (pensel) pada carousel kelihatan untuk Admin sahaja — belum berfungsi (akan datang)
 - Push Notification (FCM) dan modul Laporan Guru/Prestasi akan dibina pada fasa seterusnya
+
+## Modul Kokurikulum
+
+- `koku.html`: dalam app (menu KOKU → Kokurikulum). `koku-web.html`: laman web Kokurikulum (paparan komputer). `koku-pilih.html`: murid memilih unit dengan No. KP.
+- Kedua-dua halaman guru berkongsi data yang sama melalui pelayan Apps Script `Code-Koku.gs` (projek berasingan).
+- Kiraan PAJSK (110 → 100, GPA, CGPA, merit 10%), SEGAK, mata kejohanan dan GPS ada dalam `koku-core.js`.
+- Pemasangan: jalankan `pasang()` dalam projek Apps Script, Deploy sebagai Web app (Execute as: Me, Who has access: Anyone), kemudian tampal URL `/exec` ke `koku-config.js`.
