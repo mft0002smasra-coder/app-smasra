@@ -30,9 +30,16 @@
   header.kepala{ background:var(--utama); color:#fff; border-bottom:4px solid var(--aksen); }
   header .nama{ font-weight:800; letter-spacing:.3px; line-height:1.15; }
   header .sub{ font-size:12px; opacity:.8; }
-  .nav-tabs-wrap{ overflow-x:auto; }
-  .nav-pills .nav-link{ color:var(--utama); font-weight:600; white-space:nowrap; border-radius:10px; }
-  .nav-pills .nav-link.active{ background:var(--utama); color:#fff; }
+  .nav-tabs-wrap{ overflow-x:auto; overflow-y:hidden; }
+  #tabs .nav-link{ color:#4a5468; background:#e4e8ef; font-weight:700; white-space:nowrap; border-radius:10px 10px 0 0; padding:10px 18px; border:none; }
+  #tabs .nav-link:hover{ background:#d8dde7; color:var(--utama); }
+  #tabs .nav-link.active{ background:var(--utama); color:#fff; }
+  .tab-content > .tab-pane > .kad, .tab-content > .tab-pane > .row{ border-top-left-radius:0; }
+  .tab-content{ border-top:3px solid var(--utama); padding-top:0; }
+  .tab-content > .tab-pane > .kad{ border-radius:0 0 16px 16px; }
+  .tab-content > .tab-pane > .row{ padding-top:16px; }
+  label.form-label{ text-transform:uppercase; letter-spacing:.3px; }
+  .lbl-tetapan label.form-label{ text-transform:none; letter-spacing:0; }
   .kad{ background:#fff; border-radius:16px; box-shadow:0 2px 14px rgba(11,46,107,.08); border:none; }
   .kad-h{ font-weight:700; color:var(--utama); border-bottom:2px solid var(--aksen); padding-bottom:8px; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
   label.form-label{ font-weight:600; font-size:12.5px; color:#38455c; margin-bottom:4px; }
@@ -60,7 +67,7 @@
 <body>
 
 <div id="muat"><div class="spinner-border text-primary" style="width:3rem;height:3rem"></div></div>
-<div class="toast-container position-fixed top-0 end-0 p-3" id="toasts"></div>
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toasts"></div>
 
 <!-- ================= LOG MASUK ================= -->
 <div id="log-masuk">
@@ -91,19 +98,19 @@
 
 <!-- ================= SISTEM ================= -->
 <header class="kepala no-print">
-  <div class="container-xl d-flex align-items-center gap-3 py-2">
+  <div class="container-fluid px-3 px-lg-4 d-flex align-items-center gap-3 py-2">
     <span id="hd-logo"></span>
     <div class="flex-grow-1">
       <div class="nama" id="hd-nama">eDAFTAR SURAT</div>
-      <div class="sub">eDaftar Surat · <span id="hd-peranan"></span></div>
+      <div class="sub">eDaftar Surat &middot; <span id="hd-peranan"></span></div>
     </div>
     <button class="btn btn-sm btn-aksen" id="btn-keluar"><i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">Keluar</span></button>
   </div>
 </header>
 
-<div class="container-xl py-3">
-  <div class="nav-tabs-wrap no-print mb-3">
-    <ul class="nav nav-pills gap-1 flex-nowrap" id="tabs">
+<div class="container-fluid px-3 px-lg-4 py-3">
+  <div class="nav-tabs-wrap no-print">
+    <ul class="nav gap-1 flex-nowrap" id="tabs">
       <li class="nav-item" data-min="ADMIN"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#t-daftar"><i class="bi bi-envelope-plus"></i> DAFTAR SURAT</button></li>
       <li class="nav-item" data-min="PENTADBIR"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#t-buku"><i class="bi bi-journal-text"></i> BUKU DAFTAR</button></li>
       <li class="nav-item" data-min="USER"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#t-cari"><i class="bi bi-search"></i> CARIAN SURAT</button></li>
@@ -121,30 +128,32 @@
         <form id="f-daftar" autocomplete="off">
           <input type="hidden" id="df-id">
           <div class="row g-3">
-            <div class="col-md-4"><label class="form-label">No. Surat *</label><input id="df-no" class="form-control" required></div>
-            <div class="col-md-4"><label class="form-label">Tarikh Penerimaan *</label><input type="date" id="df-terima" class="form-control" required></div>
-            <div class="col-md-4"><label class="form-label">Tarikh Surat</label><input type="date" id="df-tsurat" class="form-control"></div>
-            <div class="col-md-6"><label class="form-label">No. Rujukan Surat</label><input id="df-ruj" class="form-control"></div>
-            <div class="col-md-6"><label class="form-label">Daripada *</label><input id="df-dari" class="form-control" required></div>
-            <div class="col-12"><label class="form-label">Perkara *</label><textarea id="df-perkara" class="form-control" rows="2" required></textarea></div>
-            <div class="col-md-6">
+            <div class="col-sm-6 col-lg-3"><label class="form-label">No. Surat *</label><input id="df-no" class="form-control" required></div>
+            <div class="col-sm-6 col-lg-3"><label class="form-label">Tkh Terima *</label><input type="date" id="df-terima" class="form-control" required></div>
+            <div class="col-sm-6 col-lg-3"><label class="form-label">No. Rujukan</label><input id="df-ruj" class="form-control"></div>
+            <div class="col-sm-6 col-lg-3"><label class="form-label">Tkh Surat</label><input type="date" id="df-tsurat" class="form-control"></div>
+            <div class="col-lg-6"><label class="form-label">Daripada *</label><input id="df-dari" class="form-control" required></div>
+            <div class="col-lg-6">
               <label class="form-label">Dirujuk Kepada</label>
-              <input id="df-rujuk" class="form-control" list="dl-staf" placeholder="Pilih atau taip nama">
-              <datalist id="dl-staf"></datalist>
+              <div class="input-group">
+                <select id="df-pilih-staf" class="form-select" style="max-width:190px"><option value="">- Pilih -</option></select>
+                <input id="df-rujuk" class="form-control" placeholder="Pilih nama (boleh lebih seorang) atau taip">
+              </div>
             </div>
-            <div class="col-md-6">
+            <div class="col-12"><label class="form-label">Perkara *</label><textarea id="df-perkara" class="form-control" rows="2" required></textarea></div>
+            <div class="col-lg-6">
               <label class="form-label">Kod Fail</label>
               <div class="input-group">
                 <span class="input-group-text fw-bold text-utama" id="df-prefix">SEKOLAH.</span>
                 <input id="df-kod" class="form-control" placeholder="cth. 100-1/4/7">
-                <button class="btn btn-outline-secondary" type="button" id="df-cari-kod"><i class="bi bi-search"></i></button>
+                <button class="btn btn-outline-secondary" type="button" id="df-cari-kod"><i class="bi bi-search"></i> Cari kod</button>
               </div>
             </div>
-            <div class="col-md-6"><label class="form-label">Muat naik fail surat (PDF/gambar, maks 15 MB)</label><input type="file" id="df-fail" class="form-control" accept=".pdf,image/*,.doc,.docx"></div>
-            <div class="col-md-6"><label class="form-label">… atau pautan fail sedia ada</label><input id="df-pautan" class="form-control" placeholder="https://drive.google.com/..."></div>
+            <div class="col-lg-6"><label class="form-label">Fail (PDF/gambar, maks 15 MB)</label><input type="file" id="df-fail" class="form-control" accept=".pdf,image/*,.doc,.docx"></div>
+            <div class="col-12"><label class="form-label">Atau pautan fail sedia ada (pilihan)</label><input id="df-pautan" class="form-control" placeholder="https://drive.google.com/..."></div>
           </div>
           <div class="d-flex gap-2 mt-4">
-            <button class="btn btn-utama px-4" type="submit"><i class="bi bi-save"></i> <span id="df-btn">DAFTAR</span></button>
+            <button class="btn btn-utama px-5 py-2" type="submit"><i class="bi bi-save"></i> <span id="df-btn">SIMPAN REKOD</span></button>
             <button class="btn btn-outline-secondary" type="button" id="df-reset">Kosongkan</button>
           </div>
         </form>
@@ -175,7 +184,7 @@
       <div class="kad p-3 p-md-4">
         <div class="kad-h"><i class="bi bi-search"></i> Carian Surat</div>
         <div class="row g-2 mb-3">
-          <div class="col-md-8"><input id="cr-kata" class="form-control form-control-lg" placeholder="Taip no. surat, perkara, pengirim, nama guru…"></div>
+          <div class="col-md-8"><input id="cr-kata" class="form-control form-control-lg" placeholder="Taip no. surat, perkara, pengirim, nama guru..."></div>
           <div class="col-6 col-md-2"><select id="cr-tahun" class="form-select form-select-lg"></select></div>
           <div class="col-6 col-md-2"><button class="btn btn-utama btn-lg w-100" id="cr-cari">Cari</button></div>
         </div>
@@ -199,8 +208,8 @@
         <div class="kepala-cetak"><span class="cetak-logo"></span><div><div class="fw-bold cetak-nama"></div><div>SENARAI SURAT MENGIKUT FAIL</div></div></div>
         <div class="kad-h no-print"><i class="bi bi-folder2-open"></i> Fail Surat</div>
         <div class="row g-2 mb-3 no-print">
-          <div class="col-md-4"><label class="form-label">Fungsi</label><select id="fs-fungsi" class="form-select"><option value="">— Pilih fungsi —</option></select></div>
-          <div class="col-md-6"><label class="form-label">Fail</label><select id="fs-kod" class="form-select" disabled><option value="">— Pilih fail —</option></select></div>
+          <div class="col-md-4"><label class="form-label">Fungsi</label><select id="fs-fungsi" class="form-select"><option value="">-- Pilih fungsi --</option></select></div>
+          <div class="col-md-6"><label class="form-label">Fail</label><select id="fs-kod" class="form-select" disabled><option value="">-- Pilih fail --</option></select></div>
           <div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-secondary w-100" id="fs-cetak"><i class="bi bi-printer"></i> Cetak</button></div>
         </div>
         <div class="mb-2"><span class="nofail" id="fs-nofail" style="display:none"></span> <span id="fs-teks" class="fw-semibold"></span></div>
@@ -209,7 +218,7 @@
     </div>
 
     <!-- TETAPAN -->
-    <div class="tab-pane fade" id="t-tetapan">
+    <div class="tab-pane fade lbl-tetapan" id="t-tetapan">
       <div class="row g-3">
         <div class="col-lg-7">
           <div class="kad p-3 p-md-4 h-100">
@@ -273,7 +282,7 @@
 <!-- Modal koding -->
 <div class="modal fade" id="m-kod" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
   <div class="modal-header bg-utama"><h6 class="modal-title">Pilih Kod Fail</h6><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
-  <div class="modal-body"><input id="mk-kata" class="form-control mb-2" placeholder="Taip untuk cari…"><table class="table table-sm table-hover"><tbody id="mk-isi"></tbody></table></div>
+  <div class="modal-body"><input id="mk-kata" class="form-control mb-2" placeholder="Taip untuk cari..."><table class="table table-sm table-hover"><tbody id="mk-isi"></tbody></table></div>
 </div></div></div>
 <!-- Modal sahkan -->
 <div class="modal fade" id="m-sah" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
@@ -383,7 +392,7 @@
   var cadangan = "";
   function sediaDaftar(){
     apiSesi("maklumatDaftar").then(function(m){
-      $("dl-staf").innerHTML = m.staf.map(function(n){ return '<option value="'+esc(n)+'">'; }).join("");
+      $("df-pilih-staf").innerHTML = '<option value="">- Pilih -</option>' + m.staf.map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join("");
       cadangan = m.cadanganNo;
       if (!$("df-id").value) { if (!$("df-no").value) $("df-no").value = cadangan; if (!$("df-terima").value) $("df-terima").value = m.hariIni; }
     }).catch(salah);
@@ -399,10 +408,16 @@
     });
   }
   function borangKosong(){
-    $("f-daftar").reset(); $("df-id").value = ""; $("df-tajuk").textContent = "Daftar Surat Masuk"; $("df-btn").textContent = "DAFTAR";
+    $("f-daftar").reset(); $("df-id").value = ""; $("df-tajuk").textContent = "Daftar Surat Masuk"; $("df-btn").textContent = "SIMPAN REKOD";
     $("df-no").value = cadangan; $("df-terima").value = new Date().toISOString().slice(0,10);
   }
   $("df-reset").onclick = borangKosong;
+  $("df-pilih-staf").onchange = function(){
+    var n = this.value; this.value = ""; if (!n) return;
+    var ada = $("df-rujuk").value.split(",").map(function(x){ return x.trim(); }).filter(String);
+    if (ada.indexOf(n) === -1) ada.push(n);
+    $("df-rujuk").value = ada.join(", ");
+  };
   $("f-daftar").onsubmit = function(ev){
     ev.preventDefault(); muat(true);
     bacaFail($("df-fail")).then(function(fail){
@@ -433,7 +448,7 @@
   /* ---------- Buku daftar ---------- */
   function sel(x){
     return '<td class="text-nowrap fw-semibold">'+esc(x.no)+'</td><td class="text-nowrap">'+esc(x.terima)+'</td><td>'+esc(x.rujukan)+'</td><td class="text-nowrap">'+esc(x.tsurat)+'</td><td>'+esc(x.daripada)+'</td><td>'+esc(x.perkara)+'</td><td>'+esc(x.dirujuk)+'</td><td class="text-nowrap">'+esc(noFail(x.kod))+'</td>' +
-      '<td class="text-center">'+(x.url ? '<a href="'+esc(x.url)+'" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary py-0"><i class="bi bi-file-earmark-pdf"></i></a>' : '<span class="text-muted small">—</span>')+'</td>';
+      '<td class="text-center">'+(x.url ? '<a href="'+esc(x.url)+'" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary py-0"><i class="bi bi-file-earmark-pdf"></i></a>' : '<span class="text-muted small">-</span>')+'</td>';
   }
   function paparBuku(){
     muat(true);
@@ -508,13 +523,13 @@
   $("kd-kata").onkeydown = function(e){ if (e.key === "Enter") cariKod(); };
 
   /* ---------- Fail surat ---------- */
-  function isiFungsi(f){ $("fs-fungsi").innerHTML = '<option value="">— Pilih fungsi —</option>' + f.map(function(x){ return '<option value="'+esc(x.kod)+'">'+esc(x.kod + (x.nama ? " — " + x.nama : ""))+'</option>'; }).join(""); }
+  function isiFungsi(f){ $("fs-fungsi").innerHTML = '<option value="">-- Pilih fungsi --</option>' + f.map(function(x){ return '<option value="'+esc(x.kod)+'">'+esc(x.kod + (x.nama ? " - " + x.nama : ""))+'</option>'; }).join(""); }
   $("fs-fungsi").onchange = function(){
     var f = this.value; $("fs-kod").disabled = true; $("fs-isi").innerHTML = ""; $("fs-nofail").style.display = "none"; $("fs-teks").textContent = "";
     if (!f) return; muat(true);
     apiSesi("failMengikutFungsi", f).then(function(r){
       muat(false); $("fs-kod").disabled = false;
-      $("fs-kod").innerHTML = '<option value="">— Pilih fail ('+r.length+') —</option>' + r.map(function(x){ return '<option value="'+esc(x.kod)+'" data-teks="'+esc(x.teks)+'">'+esc(x.kod + (x.teks ? " — " + x.teks : ""))+'</option>'; }).join("");
+      $("fs-kod").innerHTML = '<option value="">-- Pilih fail ('+r.length+') --</option>' + r.map(function(x){ return '<option value="'+esc(x.kod)+'" data-teks="'+esc(x.teks)+'">'+esc(x.kod + (x.teks ? " - " + x.teks : ""))+'</option>'; }).join("");
     }).catch(salah);
   };
   $("fs-kod").onchange = function(){
@@ -524,7 +539,7 @@
     apiSesi("suratMengikutKod", k).then(function(r){
       muat(false);
       $("fs-isi").innerHTML = r.length ? r.map(function(x){
-        return '<tr><td>'+esc(x.bil)+'</td><td class="fw-semibold text-nowrap">'+esc(x.no)+'</td><td class="text-nowrap">'+esc(x.terima)+'</td><td>'+esc(x.rujukan)+'</td><td>'+esc(x.daripada)+'</td><td>'+esc(x.perkara)+'</td><td>'+esc(x.dirujuk)+'</td><td class="text-center">'+(x.url ? '<a href="'+esc(x.url)+'" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i></a>' : '—')+'</td></tr>';
+        return '<tr><td>'+esc(x.bil)+'</td><td class="fw-semibold text-nowrap">'+esc(x.no)+'</td><td class="text-nowrap">'+esc(x.terima)+'</td><td>'+esc(x.rujukan)+'</td><td>'+esc(x.daripada)+'</td><td>'+esc(x.perkara)+'</td><td>'+esc(x.dirujuk)+'</td><td class="text-center">'+(x.url ? '<a href="'+esc(x.url)+'" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i></a>' : '-')+'</td></tr>';
       }).join("") : '<tr><td colspan="8" class="text-muted text-center">Tiada surat.</td></tr>';
     }).catch(salah);
   };
@@ -539,7 +554,7 @@
       KUNCI.forEach(function(k){ $("tt-"+k).value = d.tetapan[k] || ""; });
       contohNo(); $("tt-logo-pra").src = d.tetapan.LOGO_URL || "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
       $("tt-staf").value = d.staf.join("\n");
-      $("tt-sistem").innerHTML = "Versi <b>"+esc(d.versi)+"</b><br>"+d.bilSurat+" surat · "+d.bilKoding+" baris koding<br>" +
+      $("tt-sistem").innerHTML = "Versi <b>"+esc(d.versi)+"</b><br>"+d.bilSurat+" surat &middot; "+d.bilKoding+" baris koding<br>" +
         '<a href="'+esc(d.sheetUrl)+'" target="_blank" rel="noopener">Buka Google Sheet pangkalan data</a><br><a href="'+esc(d.folderUrl)+'" target="_blank" rel="noopener">Buka folder fail surat</a>';
     }).catch(salah);
   }

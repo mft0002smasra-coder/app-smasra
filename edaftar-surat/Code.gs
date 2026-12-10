@@ -1,5 +1,5 @@
 /**
- * eDAFTAR SURAT — Sistem Daftar Surat Masuk Sekolah (Google Apps Script)
+ * eDAFTAR SURAT - Sistem Daftar Surat Masuk Sekolah (Google Apps Script)
  * ---------------------------------------------------------------------
  * Berasaskan eDaftar Surat SMA (JAIM) Al-Asyraf. Boleh digunakan oleh mana-mana sekolah:
  * nama sekolah, logo, singkatan nombor fail, warna, senarai staf dan kata laluan
@@ -17,7 +17,7 @@
  */
 
 /* ========================= Pemalar ========================= */
-var VERSI = "2.0";
+var VERSI = "2.1";
 var TAB = { SURAT: "SURAT", KODING: "KODING", STAF: "STAF", TETAPAN: "TETAPAN", LOG: "LOG" };
 var HEAD_SURAT = ["TARIKH DAFTAR", "NO. SURAT", "TARIKH TERIMA", "NO. RUJUKAN", "TARIKH SURAT", "DARIPADA", "PERKARA", "DIRUJUK KEPADA", "PAUTAN FAIL", "KOD FAIL", "DIDAFTAR OLEH", "ID"];
 var C = { LOG: 0, NO: 1, TERIMA: 2, RUJ: 3, TSURAT: 4, DARI: 5, PERKARA: 6, RUJUK: 7, URL: 8, KOD: 9, OLEH: 10, ID: 11 };

@@ -12,7 +12,7 @@ const shot = path.join(__dirname, "shot"); fs.mkdirSync(shot, { recursive: true 
 (async () => {
   const b = await chromium.launch();
   const errs = [];
-  for (const vp of [{ n: "desktop", w: 1280, h: 860 }, { n: "phone", w: 390, h: 844 }]) {
+  for (const vp of [{ n: "desktop", w: 1350, h: 900 }, { n: "phone", w: 390, h: 844 }]) {
     const ctx = await b.newContext({ viewport: { width: vp.w, height: vp.h } });
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errs.push(vp.n + ": " + e.message));
@@ -53,7 +53,7 @@ const shot = path.join(__dirname, "shot"); fs.mkdirSync(shot, { recursive: true 
       await p.click('[data-bs-target="#t-daftar"]'); await p.waitForTimeout(300);
       if ((await p.textContent("#df-prefix")) !== "SMKTC.") errs.push("prefix " + (await p.textContent("#df-prefix")));
       await p.fill("#df-ruj", "JPN.100-1/4/7 (3)"); await p.fill("#df-dari", "JPN Melaka"); await p.fill("#df-perkara", "Mesyuarat <script>x</script> Kokurikulum Daerah");
-      await p.fill("#df-rujuk", "Cikgu Aminah");
+      await p.selectOption("#df-pilih-staf", "Cikgu Aminah"); await p.selectOption("#df-pilih-staf", "Cikgu Badrul"); if ((await p.inputValue("#df-rujuk")) !== "Cikgu Aminah, Cikgu Badrul") errs.push("pilih staf");
       await p.click("#df-cari-kod"); await p.waitForTimeout(400); await p.fill("#mk-kata", "koku"); await p.waitForTimeout(600);
       await p.screenshot({ path: `${shot}/${vp.n}-3-kod.png` });
       await p.click('#mk-isi [data-kod="100-1/4/7"]'); await p.waitForTimeout(400);

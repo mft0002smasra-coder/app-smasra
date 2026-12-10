@@ -91,4 +91,4 @@ node unit.js   # 19 ujian fungsi pelayan
 node ui.js     # ujian paparan (desktop + telefon)
 ```
 
-Pakej siap untuk diberi kepada sekolah lain: `eDaftar-Surat-v2.0-untuk-sekolah.zip`.
+Pakej siap untuk diberi kepada sekolah lain: `eDaftar-Surat-untuk-sekolah.zip`.
