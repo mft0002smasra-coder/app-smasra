@@ -144,7 +144,7 @@ function layout() {
   <div class="kk">
     <aside class="kk-side" id="kk-side" aria-label="Menu kokurikulum">
       <div class="kk-brand"><div class="kk-logo" aria-hidden="true">K</div><div><b>KOKURIKULUM</b><small>${E(sekolahNama().toUpperCase())}</small></div></div>
-      ${MENU.map((g) => `<div class="kk-grp"><div class="kk-grp-t">${g[0]}</div>${g[1].map((i) => `<a href="#/${i[0]}" data-r="${i[0]}">${E(i[1])}</a>`).join("")}</div>`).join("")}
+      ${MENU.map((g, n) => `<div class="kk-grp" data-g="${n}"><button type="button" class="kk-grp-t" data-a="togolGrp" aria-expanded="false" aria-controls="kk-grp-${n}"><span>${g[0]}</span><svg class="kk-grp-ch" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button><div class="kk-grp-i" id="kk-grp-${n}">${g[1].map((i) => `<a href="#/${i[0]}" data-r="${i[0]}">${E(i[1])}</a>`).join("")}</div></div>`).join("")}
     </aside>
     <div class="kk-scrim" data-a="tutupMenu"></div>
     <div class="kk-main">
@@ -167,6 +167,7 @@ function layout() {
 function render() {
   routeDari();
   $$(".kk-side a[data-r]").forEach((a) => a.classList.toggle("on", a.dataset.r === KK.route));
+  susunGrp();
   $("#kk-top-t").textContent = KK.mode === "app" && KK.route === "saya" ? "Pengurusan Koku" : LABEL[KK.route] || "";
   const bk = $("#kk-ios-back"); if (bk) bk.hidden = KK.route === "saya";
   document.body.classList.remove("kk-menu-on");
@@ -193,6 +194,23 @@ function menuIos() {
     if (!items.length) return "";
     return `<div class="ios-sec"><div class="ios-sec-t">${E(g[0])}</div><div class="ios-list">${items.map((i) => `<a class="ios-cell" href="#/${i[0]}"><span class="ios-ic" style="background:${IKON_W[g[0]]}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IKON[i[0]] || "M5 12h14"}"/></svg></span><span class="ios-lbl">${E(i[1])}</span><svg class="ios-chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m1 1 6 6-6 6"/></svg></a>`).join("")}</div></div>`;
   }).join("");
+}
+
+/* ---------------- kumpulan menu sisi (buka / tutup) ---------------- */
+function grpTerbuka() { try { return JSON.parse(localStorage.getItem("kk_grp") || "[]"); } catch (e) { return []; } }
+function simpanGrp(l) { try { localStorage.setItem("kk_grp", JSON.stringify(l)); } catch (e) {} }
+function susunGrp() {
+  const buka = grpTerbuka();
+  $$(".kk-side .kk-grp").forEach((g) => {
+    const aktif = !!g.querySelector("a.on"), on = aktif || buka.includes(g.dataset.g);
+    g.classList.toggle("buka", on); g.classList.toggle("ada-aktif", aktif);
+    g.querySelector(".kk-grp-t").setAttribute("aria-expanded", String(on));
+  });
+}
+function togolGrp(el) {
+  const g = el.closest(".kk-grp"), id = g.dataset.g, on = !g.classList.contains("buka");
+  g.classList.toggle("buka", on); el.setAttribute("aria-expanded", String(on));
+  const l = grpTerbuka().filter((x) => x !== id); if (on) l.push(id); simpanGrp(l);
 }
 
 /* ---------------- komponen paparan ---------------- */
@@ -265,6 +283,7 @@ const A = {
   bukaMenu: () => document.body.classList.add("kk-menu-on"),
   tutupMenu: () => document.body.classList.remove("kk-menu-on"),
   tutupModal: () => tutupModal(),
+  togolGrp: (el) => togolGrp(el),
   modalBuang: async () => { if (KK._buang) { try { await KK._buang(); tutupModal(); } catch (e) { toast(e.message, 5000); } } },
   pergi: (el) => pergi(el.dataset.r, el.dataset.q ? JSON.parse(el.dataset.q) : null)
 };

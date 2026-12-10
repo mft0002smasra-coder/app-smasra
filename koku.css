@@ -15,7 +15,17 @@ html.kk-html, html.kk-html body { background: #070B14 !important; }
 .kk-brand small { display: block; font-size: 10.5px; color: var(--dim); letter-spacing: .08em; }
 .kk-logo { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg,#22D3EE,#0EA5E9); display: grid; place-items: center; color: #04121C; font: 700 16px Poppins, sans-serif; flex: none; }
 .kk-grp { display: flex; flex-direction: column; gap: 1px; }
-.kk-grp-t { font: 600 11px Poppins, sans-serif; letter-spacing: .1em; color: #7C8DA8; padding: 0 10px 3px; }
+.kk-side { gap: 4px; }
+.kk-grp-t { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 36px; border: 0; background: transparent; cursor: pointer; border-radius: 10px;
+  font: 600 11px Poppins, sans-serif !important; letter-spacing: .1em; color: #7C8DA8; padding: 0 10px; text-align: left; }
+.kk-grp-t:hover { background: #0E1524; color: #C8D3E3; }
+.kk-grp-t:focus-visible { outline: 2px solid var(--cy); outline-offset: 1px; }
+.kk-grp.ada-aktif > .kk-grp-t { color: var(--cy); }
+.kk-grp-ch { transition: transform .2s ease; transform: rotate(-90deg); flex: none; }
+.kk-grp.buka .kk-grp-ch { transform: none; }
+.kk-grp-i { display: flex; flex-direction: column; gap: 1px; max-height: 0; overflow: hidden; transition: max-height .25s ease; }
+.kk-grp.buka .kk-grp-i { max-height: 400px; }
+.kk-grp:not(.buka) .kk-grp-i a { visibility: hidden; }
 .kk-side a { display: block; padding: 8px 10px; border-radius: 10px; font-size: 14px; color: var(--t2) !important; }
 .kk-side a:hover { background: #0E1524; }
 .kk-side a.on { background: var(--cy); color: #04121C !important; font-weight: 600; }
@@ -238,3 +248,4 @@ html.kk-html ::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
 .kk-tarikh-k b { color: var(--t); }
 .kk-hrow .kk-in.lebar { width: 120px; }
 .kk-hrow select { height: 36px; border-radius: 10px; border: 1px solid #243249; background: #0B1220; color: #E6EDF7; padding: 0 8px; }
+body:not([data-kk-mode="app"]) .kk-ios-back { display: none !important; }
