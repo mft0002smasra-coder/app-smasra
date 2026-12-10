@@ -1,0 +1,175 @@
+/* koku-ios.css — Pengurusan Koku dalam app-smasra: gaya iOS gelap, mesra telefon.
+   Dimuat oleh koku.html sahaja (body[data-kk-mode="app"]). */
+body[data-kk-mode="app"] {
+  --ios-bg: #000; --ios-1: #1C1C1E; --ios-2: #2C2C2E; --ios-3: #3A3A3C; --ios-sep: rgba(84,84,88,.6);
+  --ios-t: #fff; --ios-t2: rgba(235,235,245,.6); --ios-t3: rgba(235,235,245,.3);
+  --ios-blue: #0A84FF; --ios-green: #30D158; --ios-red: #FF453A; --ios-orange: #FF9F0A; --ios-yellow: #FFD60A; --ios-purple: #BF5AF2; --ios-pink: #FF375F; --ios-teal: #64D2FF;
+}
+html.kk-html body[data-kk-mode="app"], body[data-kk-mode="app"] #kk-root, body[data-kk-mode="app"] #kk-modal {
+  background: #000 !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Source Sans 3", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; letter-spacing: -.01em;
+  --bg: #000; --kad: #1C1C1E; --kad2: #2C2C2E; --garis: transparent; --garis2: rgba(84,84,88,.6); --medan: #2C2C2E; --t: #fff; --t2: rgba(235,235,245,.86); --dim: rgba(235,235,245,.6); --cy: #0A84FF;
+}
+body[data-kk-mode="app"] #kk-root h1, body[data-kk-mode="app"] #kk-root h2, body[data-kk-mode="app"] #kk-root h3, body[data-kk-mode="app"] #kk-modal h2,
+body[data-kk-mode="app"] .kk-btn, body[data-kk-mode="app"] .kk-kpi b, body[data-kk-mode="app"] .kk-big, body[data-kk-mode="app"] .kk-eyebrow, body[data-kk-mode="app"] .kk-top-t,
+body[data-kk-mode="app"] .kk-tbl th, body[data-kk-mode="app"] .kk-hs b, body[data-kk-mode="app"] .kk-grp-t {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif !important; letter-spacing: -.02em;
+}
+
+/* ---------- susun atur: tiada menu sisi, bar navigasi iOS ---------- */
+body[data-kk-mode="app"] .kk { background: #000; display: block; }
+body[data-kk-mode="app"] .kk-side, body[data-kk-mode="app"] .kk-scrim, body[data-kk-mode="app"] .kk-menu-btn, body[data-kk-mode="app"] .kk-role { display: none !important; }
+body[data-kk-mode="app"] .kk-top {
+  position: sticky; top: 0; z-index: 30; min-height: 44px; padding: calc(env(safe-area-inset-top, 0px) + 6px) max(12px, env(safe-area-inset-right, 0px)) 6px max(8px, env(safe-area-inset-left, 0px));
+  background: rgba(0,0,0,.72); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-bottom: .5px solid rgba(84,84,88,.6);
+  display: grid; grid-template-columns: minmax(70px, 1fr) auto minmax(70px, 1fr); gap: 6px;
+}
+body[data-kk-mode="app"] .kk-top-t { grid-column: 2; text-align: center; font-size: 17px; font-weight: 600; max-width: 56vw; }
+body[data-kk-mode="app"] .kk-ios-back { grid-column: 1; grid-row: 1; display: inline-flex; align-items: center; gap: 5px; color: var(--ios-blue) !important; font-size: 17px; min-height: 44px; padding: 0 6px; justify-self: start; }
+body[data-kk-mode="app"] .kk-ios-back[hidden] { display: inline-flex !important; visibility: hidden; }
+body[data-kk-mode="app"] .kk-tahun { grid-column: 3; justify-self: end; font-size: 0; }
+body[data-kk-mode="app"] .kk-tahun select { min-width: 78px; height: 32px; border: 0; border-radius: 8px; background: var(--ios-2); color: var(--ios-blue); font-size: 15px; font-weight: 600; padding: 0 8px; }
+body:not([data-kk-mode="app"]) .kk-ios-back { display: none !important; }
+body[data-kk-mode="app"] .kk-page { padding: 8px max(16px, env(safe-area-inset-right, 0px)) 130px max(16px, env(safe-area-inset-left, 0px)); gap: 18px; max-width: 720px; margin: 0 auto; }
+body[data-kk-mode="app"] .kk-web-only { display: none !important; }
+
+/* ---------- tajuk besar ---------- */
+body[data-kk-mode="app"] .kk-hdr { flex-direction: column; align-items: stretch; gap: 12px; padding-top: 4px; }
+body[data-kk-mode="app"] .kk-hdr h1 { font-size: 32px; font-weight: 700; line-height: 1.12; }
+body[data-kk-mode="app"] .kk-hdr p { font-size: 15px; color: var(--ios-t2); }
+body[data-kk-mode="app"] .kk-eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--ios-t2); text-transform: uppercase; }
+body[data-kk-mode="app"] .kk-hdr .kk-aksi { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+body[data-kk-mode="app"] .kk-back { font-size: 17px; color: var(--ios-blue) !important; }
+
+/* ---------- butang ---------- */
+body[data-kk-mode="app"] .kk-btn { min-height: 50px; border-radius: 14px; border: 0; background: rgba(10,132,255,.16); color: var(--ios-blue) !important; font-size: 16px !important; font-weight: 600 !important; padding: 0 16px; }
+body[data-kk-mode="app"] .kk-btn.pri { background: var(--ios-blue); color: #fff !important; }
+body[data-kk-mode="app"] .kk-btn.pri:hover { background: #409CFF; }
+body[data-kk-mode="app"] .kk-btn.bahaya { background: rgba(255,69,58,.16); color: var(--ios-red) !important; }
+body[data-kk-mode="app"] .kk-btn:active { opacity: .6; }
+body[data-kk-mode="app"] .kk-link { color: var(--ios-blue); font-size: 15px; min-height: 32px; }
+body[data-kk-mode="app"] .kk-link.bahaya { color: var(--ios-red); }
+body[data-kk-mode="app"] #kk-root a { color: var(--ios-blue); }
+
+/* ---------- kad & widget ---------- */
+body[data-kk-mode="app"] .kk-card { background: var(--ios-1); border: 0; border-radius: 16px; padding: 16px; box-shadow: none; }
+body[data-kk-mode="app"] .kk-card-h h2 { font-size: 20px; font-weight: 700; }
+body[data-kk-mode="app"] .kk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+body[data-kk-mode="app"] .kk-kpi { padding: 14px; border-radius: 16px; }
+body[data-kk-mode="app"] .kk-kpi span { font-size: 13px; color: var(--ios-t2); }
+body[data-kk-mode="app"] .kk-kpi b { font-size: 28px; font-weight: 700; }
+body[data-kk-mode="app"] .kk-grid2, body[data-kk-mode="app"] .kk-grid3, body[data-kk-mode="app"] .kk-grid-side, body[data-kk-mode="app"] .kk-grid-side2, body[data-kk-mode="app"] .kk-grid-main, body[data-kk-mode="app"] .kk-grid-acara { grid-template-columns: minmax(0, 1fr) !important; gap: 14px; }
+body[data-kk-mode="app"] .kk-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+body[data-kk-mode="app"] .kk-empty { background: var(--ios-1); border: 0; color: var(--ios-t2); border-radius: 16px; }
+body[data-kk-mode="app"] .kk-unit-saya, body[data-kk-mode="app"] .kk-unitkad, body[data-kk-mode="app"] .kk-rumah { border-top: 0; position: relative; overflow: hidden; }
+body[data-kk-mode="app"] .kk-unit-saya::before, body[data-kk-mode="app"] .kk-unitkad::before, body[data-kk-mode="app"] .kk-rumah::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--w); }
+body[data-kk-mode="app"] .kk-unit-saya h2 { font-size: 22px !important; }
+body[data-kk-mode="app"] .kk-unit-saya .kk-aksi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+body[data-kk-mode="app"] .kk-unit-saya .kk-aksi .kk-btn.pri { grid-column: 1 / -1; }
+body[data-kk-mode="app"] .kk-bar { height: 6px; background: var(--ios-3); }
+body[data-kk-mode="app"] .kk-dim { color: var(--ios-t2); }
+
+/* ---------- senarai berkumpulan (Settings) ---------- */
+.ios-sec { display: flex; flex-direction: column; gap: 6px; }
+.ios-sec-t { font-size: 13px; color: rgba(235,235,245,.6); text-transform: uppercase; letter-spacing: .02em; padding: 0 16px; }
+.ios-list { background: #1C1C1E; border-radius: 12px; overflow: hidden; }
+.ios-cell { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; color: #fff !important; text-decoration: none; position: relative; }
+.ios-cell:not(:last-child)::after { content: ""; position: absolute; left: 56px; right: 0; bottom: 0; height: .5px; background: rgba(84,84,88,.6); }
+.ios-cell:active { background: #2C2C2E; }
+.ios-ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; }
+.ios-lbl { flex: 1; font-size: 17px; }
+.ios-chev { color: rgba(235,235,245,.3); flex: none; }
+
+/* ---------- jadual menjadi kad senarai ---------- */
+body[data-kk-mode="app"] .kk-tcard { background: transparent; padding: 0; overflow: visible; }
+body[data-kk-mode="app"] .kk-tcard > .kk-card-h { padding: 0 4px 8px; }
+body[data-kk-mode="app"] .kk-tbl-wrap { overflow: visible; }
+body[data-kk-mode="app"] .kk-tbl { min-width: 0 !important; display: block; }
+body[data-kk-mode="app"] .kk-tbl thead { display: none; }
+body[data-kk-mode="app"] .kk-tbl tbody { display: flex; flex-direction: column; gap: 10px; }
+body[data-kk-mode="app"] .kk-tbl tr { display: block; background: var(--ios-1); border-radius: 14px; padding: 4px 14px; }
+body[data-kk-mode="app"] .kk-tbl tr.klik:active { background: var(--ios-2); }
+body[data-kk-mode="app"] .kk-tbl tr.klik:hover td { background: transparent; }
+body[data-kk-mode="app"] .kk-tbl td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-top: .5px solid rgba(84,84,88,.6); text-align: right !important; font-size: 15px; min-height: 40px; }
+body[data-kk-mode="app"] .kk-tbl td::before { content: attr(data-label); color: var(--ios-t2); font-size: 14px; text-align: left; flex: none; max-width: 48%; }
+body[data-kk-mode="app"] .kk-tbl td.t0 { border-top: 0; text-align: left !important; display: block; padding: 10px 0 8px; font-size: 16px; }
+body[data-kk-mode="app"] .kk-tbl td.t0::before { display: none; }
+body[data-kk-mode="app"] .kk-tbl td:empty, body[data-kk-mode="app"] .kk-tbl td[data-label=""]:not(.t0)::before { display: none; }
+body[data-kk-mode="app"] .kk-tbl td.kk-kosong { display: block; text-align: center !important; border: 0; color: var(--ios-t2); }
+body[data-kk-mode="app"] .kk-tbl td.kk-kosong::before { display: none; }
+body[data-kk-mode="app"] .kk-tbl select, body[data-kk-mode="app"] .kk-tbl .kk-in { height: 36px; border: 0; border-radius: 9px; background: var(--ios-2); color: #fff; max-width: 58vw; font-size: 15px; }
+body[data-kk-mode="app"] .kk-tbl .kk-in { width: 96px; }
+body[data-kk-mode="app"] .kk-kom { grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 62vw; }
+body[data-kk-mode="app"] .kk-kaki { border: 0; padding: 8px 4px 0; color: var(--ios-t2); }
+body[data-kk-mode="app"] .kk-two b { font-size: 16px; font-weight: 600; }
+body[data-kk-mode="app"] .kk-two small { font-size: 13px; color: var(--ios-t2); }
+
+/* ---------- borang ---------- */
+body[data-kk-mode="app"] .kk-tapis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+body[data-kk-mode="app"] .kk-tapis .kk-fld { flex: none; }
+body[data-kk-mode="app"] .kk-fld > span { font-size: 13px; font-weight: 500; color: var(--ios-t2); padding-left: 4px; }
+body[data-kk-mode="app"] .kk-fld input:not([type=checkbox]):not([type=color]), body[data-kk-mode="app"] .kk-fld select, body[data-kk-mode="app"] .kk-fld textarea, body[data-kk-mode="app"] .kk-tapis select,
+body[data-kk-mode="app"] #kk-modal .kk-fld input:not([type=checkbox]), body[data-kk-mode="app"] #kk-modal .kk-fld select, body[data-kk-mode="app"] #kk-modal .kk-fld textarea {
+  min-height: 46px; border: 0; border-radius: 12px; background: var(--ios-1); color: #fff; font-size: 17px; }
+body[data-kk-mode="app"] .kk-card .kk-fld input:not([type=checkbox]):not([type=color]), body[data-kk-mode="app"] .kk-card .kk-fld select, body[data-kk-mode="app"] .kk-card .kk-fld textarea,
+body[data-kk-mode="app"] #kk-modal .kk-fld input:not([type=checkbox]), body[data-kk-mode="app"] #kk-modal .kk-fld select, body[data-kk-mode="app"] #kk-modal .kk-fld textarea { background: var(--ios-2); }
+body[data-kk-mode="app"] .kk-fld input:focus, body[data-kk-mode="app"] .kk-fld select:focus, body[data-kk-mode="app"] .kk-fld textarea:focus { outline: 2px solid var(--ios-blue); }
+body[data-kk-mode="app"] .kk-chk input, body[data-kk-mode="app"] .kk-chklist input { accent-color: var(--ios-green); width: 22px; height: 22px; }
+body[data-kk-mode="app"] .kk-chklist { border: 0; background: var(--ios-2); grid-template-columns: minmax(0, 1fr); }
+body[data-kk-mode="app"] .kk-cari-h { background: var(--ios-2); border: 0; box-shadow: 0 12px 30px rgba(0,0,0,.6); }
+body[data-kk-mode="app"] .kk-cari-h button { min-height: 44px; font-size: 16px; }
+
+/* ---------- kehadiran ---------- */
+body[data-kk-mode="app"] .kk-hrow { border-bottom: .5px solid rgba(84,84,88,.6); min-height: 56px; }
+body[data-kk-mode="app"] .kk-hbtn { min-width: 112px; height: 36px; border-radius: 18px; font-size: 14px; }
+body[data-kk-mode="app"] .h-H { background: rgba(48,209,88,.2) !important; color: #30D158 !important; }
+body[data-kk-mode="app"] .h-T { background: rgba(255,69,58,.2) !important; color: #FF453A !important; }
+body[data-kk-mode="app"] .h-K { background: rgba(255,159,10,.2) !important; color: #FF9F0A !important; }
+body[data-kk-mode="app"] .kk-hs { border-radius: 14px; padding: 10px; }
+
+/* ---------- pil warna iOS ---------- */
+body[data-kk-mode="app"] .kk-pill { font-size: 13px; font-weight: 600; padding: 3px 10px; }
+body[data-kk-mode="app"] .p-hijau { background: rgba(48,209,88,.18); color: #30D158; }
+body[data-kk-mode="app"] .p-kuning { background: rgba(255,159,10,.18); color: #FF9F0A; }
+body[data-kk-mode="app"] .p-merah { background: rgba(255,69,58,.18); color: #FF453A; }
+body[data-kk-mode="app"] .p-cyan { background: rgba(10,132,255,.18); color: #409CFF; }
+body[data-kk-mode="app"] .p-ungu { background: rgba(191,90,242,.18); color: #BF5AF2; }
+body[data-kk-mode="app"] .p-pink { background: rgba(255,55,95,.18); color: #FF375F; }
+body[data-kk-mode="app"] .p-kelabu { background: rgba(142,142,147,.2); color: rgba(235,235,245,.8); }
+body[data-kk-mode="app"] .kk-cyan { color: var(--ios-blue); }
+
+/* ---------- kalendar & kejohanan ---------- */
+body[data-kk-mode="app"] .kk-kal-c { background: var(--ios-2); min-height: 48px; border-radius: 10px; }
+body[data-kk-mode="app"] .kk-kal-c.kini { outline: 2px solid var(--ios-red); }
+body[data-kk-mode="app"] .kk-kal-e { font-size: 0; height: 6px; padding: 0; border-radius: 3px; }
+body[data-kk-mode="app"] .kk-acara-l { flex-direction: row; overflow-x: auto; gap: 6px; padding: 10px; scroll-snap-type: x mandatory; }
+body[data-kk-mode="app"] .kk-acara-l .kk-eyebrow { display: none; }
+body[data-kk-mode="app"] .kk-acara { flex: none; scroll-snap-align: start; background: var(--ios-2); border-radius: 18px; padding: 8px 14px; white-space: nowrap; }
+body[data-kk-mode="app"] .kk-acara.on { background: var(--ios-blue); color: #fff !important; }
+body[data-kk-mode="app"] .kk-acara .kk-pill { display: none; }
+
+/* ---------- kertas (slip/OPR) muat skrin ---------- */
+body[data-kk-mode="app"] .kk-kertas { padding: 18px 14px; border-radius: 12px; font-size: 11px; }
+
+/* ---------- helaian bawah (bottom sheet) ---------- */
+body[data-kk-mode="app"] #kk-modal { align-items: flex-end; padding: 0; background: rgba(0,0,0,.5); }
+body[data-kk-mode="app"] .kk-modal-k, body[data-kk-mode="app"] .kk-modal-k.lebar { max-width: 720px; border: 0; border-radius: 14px 14px 0 0; background: #1C1C1E; max-height: 92vh; display: flex; flex-direction: column; animation: kkSheet .28s cubic-bezier(.2,.8,.2,1); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body[data-kk-mode="app"] .kk-modal-h { position: relative; border-bottom: .5px solid rgba(84,84,88,.6); padding: 18px 16px 12px; }
+body[data-kk-mode="app"] .kk-modal-h::before { content: ""; position: absolute; top: 6px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: rgba(235,235,245,.3); }
+body[data-kk-mode="app"] .kk-modal-h h2 { font-size: 17px; font-weight: 600; }
+body[data-kk-mode="app"] .kk-x { border: 0; background: var(--ios-2); color: rgba(235,235,245,.6); width: 30px; height: 30px; border-radius: 50%; font-size: 13px; }
+body[data-kk-mode="app"] .kk-modal-b { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+body[data-kk-mode="app"] .kk-modal-f { border-top: .5px solid rgba(84,84,88,.6); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body[data-kk-mode="app"] .kk-modal-f > span { display: none; }
+body[data-kk-mode="app"] .kk-modal-f .bahaya { grid-column: 1 / -1; }
+@keyframes kkSheet { from { transform: translateY(100%); } to { transform: none; } }
+
+/* ---------- toast gaya iOS ---------- */
+body[data-kk-mode="app"] #kk-toast { top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: auto; transform: translate(-50%, -12px); background: rgba(44,44,46,.94); color: #fff; border-radius: 22px; padding: 12px 20px; font-weight: 600; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+body[data-kk-mode="app"] #kk-toast.on { transform: translate(-50%, 0); }
+
+/* ---------- bar skrol disembunyikan (gaya iOS) ---------- */
+body[data-kk-mode="app"] * { scrollbar-width: none; }
+body[data-kk-mode="app"] ::-webkit-scrollbar { width: 0 !important; height: 0 !important; }
+body[data-kk-mode="app"] #kk-root .kk-tahun select { font: 600 15px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important; color: #0A84FF; }

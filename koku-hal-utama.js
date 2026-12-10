@@ -26,7 +26,8 @@ PG.saya = (el) => {
   }).join("");
   el.innerHTML = hdr("KOKU SAYA", "Assalamualaikum, " + (KK.P.nama || KK.user.nama || ""), "Unit yang anda menjadi guru penasihat bagi sesi " + KK.tahun + ".") +
     (us.length ? `<div class="kk-grid2">${kad}</div>` : `<div class="kk-empty">Anda belum ditetapkan sebagai guru penasihat mana-mana unit bagi sesi ${KK.tahun}. Penyelaras Koku boleh menambah anda di halaman <a href="#/unit">Unit & keahlian</a>.</div>`) +
-    `<div class="kk-grid3" style="margin-top:14px">
+    (KK.mode === "app" ? menuIos() : "") +
+    `<div class="kk-grid3 kk-web-only" style="margin-top:14px">
       <a class="kk-card kk-pintas" href="#/program"><b>Program & kalendar</b><small>Perjumpaan, kem, pertandingan</small></a>
       <a class="kk-card kk-pintas" href="#/pingat"><b>Kejohanan sukan</b><small>Pungutan pingat rumah</small></a>
       <a class="kk-card kk-pintas" href="#/slip"><b>Slip PAJSK</b><small>Semak & cetak slip murid</small></a>
@@ -85,7 +86,7 @@ PG.murid = (el) => {
     (() => { const h = rumahObj(rumahOf(r.murid.k)); return h ? `<span class="kk-dotl"><i class="kk-dot" style="background:${E(h.warna)}"></i>${E(h.nama)}</span>` : "–"; })(),
     r.tl ? pill("TL", "kelabu") : `<b>${f2(r.gpa)}</b>`], { _a: "profilMurid", _id: r.murid.k }));
   const tingList = Array.from(new Set(KK.murid.map((m) => m.t))).filter(Boolean).sort().map((t) => [t, "Tingkatan " + t]);
-  el.innerHTML = hdr("UTAMA", "Data murid", "Senarai murid dibaca terus daripada <b>Data Murid app-smasra</b>. Untuk menukar nama atau kelas, kemas kini di modul Data Murid.", `${btn("Eksport Excel", "eksportMurid")}`) +
+  el.innerHTML = hdr("UTAMA", "Data murid", "Senarai murid dibaca terus daripada <b>Data Murid app-smasra</b>. Untuk menukar nama atau kelas, kemas kini di modul Data Murid.", btn("Cetak senarai", "cetakMurid") + btn("Eksport Excel", "eksportMurid")) +
     kpis([["Jumlah murid", KK.murid.length, "#22D3EE"], ["Lengkap 3 unit", R.filter((r) => r.lengkap).length, "#34D399"], ["Kurang unit", R.filter((r) => !r.lengkap).length, "#FBBF24"], ["Tiada No. KP", KK.murid.filter((m) => !m.kp).length, "#FB7185", "semak di Data Murid"]]) +
     `<form class="kk-tapis" data-tapis="murid">
       ${fld("Tingkatan", selek("ting", tingList, q.ting, "Semua"))}
@@ -108,8 +109,8 @@ function pasangTapis() {
 }
 A.eksportMurid = async () => {
   const head = ["Nama", "No. KP", "Kelas", "Jantina", "Kelab & Persatuan", "Badan Beruniform", "Sukan & Permainan", "Rumah", "GPA", "CGPA"];
-  const rows = Array.from(KK.kira.values()).map((r) => [r.murid.nama, r.murid.kp, r.murid.kelas, r.murid.j, ...KC.JENIS.map((j) => { const a = ahliMurid(r.murid.k, j); return a ? (KK.unitMap.get(a.unit) || {}).nama || "" : ""; }), (rumahObj(rumahOf(r.murid.k)) || {}).nama || "", r.tl ? "TL" : r.gpa, r.cgpa]);
-  await eksportExcel("Data murid koku " + KK.tahun, "Murid", [head].concat(rows));
+  const rows = muridTapisan().map((r) => [r.murid.nama, r.murid.kp, r.murid.kelas, r.murid.j, ...KC.JENIS.map((j) => { const a = ahliMurid(r.murid.k, j); return a ? (KK.unitMap.get(a.unit) || {}).nama || "" : ""; }), (rumahObj(rumahOf(r.murid.k)) || {}).nama || "", r.tl ? "TL" : r.gpa, r.cgpa]);
+  await eksportExcel("Data murid koku " + KK.tahun + (KK.q.ting ? " T" + KK.q.ting : "") + (KK.q.kelas ? " " + KK.q.kelas : ""), "Murid", [head].concat(rows));
 };
 A.profilMurid = (el) => {
   const r = KK.kira.get(el.dataset.id); if (!r) return;
@@ -157,7 +158,7 @@ PG.unit = (el) => {
       <small>Penasihat: ${E((u.penasihat || []).map(namaStaf).join(", ") || "belum ditetapkan")}</small>
       <div class="kk-sb"><span>${n}${k ? " / " + k : ""} ahli</span>${k ? (n >= k ? pill("Penuh", "merah") : pill(k - n + " tempat", "hijau")) : ""}${u.aktif === false ? pill("Tidak aktif", "kelabu") : ""}</div>${k ? bar(pct(n, k), JW[u.jenis]) : ""}</a>`;
   }).join("");
-  el.innerHTML = hdr("UTAMA", "Unit & keahlian", "Unit kokurikulum sekolah, guru penasihat, kuota dan ahli. Nama aktiviti ikut senarai rasmi PAJSK.", isPny() ? btnP("Unit baharu", "unitBaru") : "") +
+  el.innerHTML = hdr("UTAMA", "Unit & keahlian", "Unit kokurikulum sekolah, guru penasihat, kuota dan ahli. Nama aktiviti ikut senarai rasmi PAJSK.", btn("Cetak senarai ahli", "cetakSemuaUnit") + btn("Eksport Excel", "eksportSemuaUnit") + (isPny() ? btnP("Unit baharu", "unitBaru") : "")) +
     kpis(KC.JENIS.map((x) => [JN[x], KK.D.unit.filter((u) => u.jenis === x).length + " unit", JW[x], KK.D.ahli.filter((a) => a.jenis === x && +a.tahun === +KK.tahun).length + " ahli"]).concat([["Guru penasihat", new Set(KK.D.unit.flatMap((u) => u.penasihat || [])).size, "#22D3EE"]])) +
     `<form class="kk-tapis">${fld("Jenis", selek("jenis", KC.JENIS.map((x) => [x, JN[x]]), j, "Semua jenis"))}</form>` +
     (us.length ? `<div class="kk-grid3">${kad}</div>` : `<div class="kk-empty">Belum ada unit bagi sesi ${KK.tahun}.${isPny() ? " Tekan <b>Unit baharu</b>, atau import daripada Excel di Tetapan & import." : ""}</div>`);
@@ -207,7 +208,7 @@ function unitDetail(el, u) {
   const rows = ahli.map((a) => [muridLbl(a.m), E(a.jawatan || "Ahli Biasa"), a.sumber === "pilihan" ? pill("Pilihan murid", "cyan") : a.sumber === "agih" ? pill("Diagih", "ungu") : pill("Guru", "kelabu"),
     bol ? `<button type="button" class="kk-link" data-a="pindahAhli" data-id="${E(a.id)}">Pindah</button> · <button type="button" class="kk-link bahaya" data-a="buangAhli" data-id="${E(a.id)}">Keluarkan</button>` : ""]);
   el.innerHTML = `<a class="kk-back" href="#/unit">← Semua unit</a>` + hdr(JN[u.jenis].toUpperCase(), u.nama, `Penasihat: ${E((u.penasihat || []).map(namaStaf).join(", ") || "belum ditetapkan")}${u.kuota ? " · Kuota " + u.kuota : ""}${u.tingkatan && u.tingkatan.length ? " · T" + u.tingkatan.join(", T") : ""}`,
-    (isPny() ? btn("Sunting unit", "unitSunting") : "") + (bol ? btnP("Tambah ahli", "tambahAhli") : "")) +
+    btn("Cetak senarai", "cetakAhliUnit") + btn("Eksport Excel", "eksportAhliUnit") + (isPny() ? btn("Sunting unit", "unitSunting") : "") + (bol ? btnP("Tambah ahli", "tambahAhli") : "")) +
     tcard("Ahli (" + ahli.length + (u.kuota ? " / " + u.kuota : "") + ")", ["Murid", "Jawatan", "Sumber", ""], rows, { min: 620, kosong: "Belum ada ahli." }, `<a href="#/jawatan?unit=${E(u.id)}">Jawatan & pentaksiran ›</a>`);
 }
 A.tambahAhli = () => {

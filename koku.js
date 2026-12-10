@@ -23,6 +23,8 @@ const pct = (a, b) => (b ? Math.round((a * 100) / b) : 0);
 const hariIni = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const BULAN = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"];
 const BULAN_PENUH = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];
+const HARI = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
+const hariP = (iso) => { const d = new Date(String(iso) + "T00:00:00"); return isNaN(d) ? "" : HARI[d.getDay()]; };
 const tarikhP = (iso) => { if (!iso) return "–"; const p = String(iso).split("-"); return p.length === 3 ? +p[2] + " " + BULAN[+p[1] - 1] + " " + p[0] : iso; };
 const kpOf = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const kOf = (kp, nama) => kpOf(kp) || "N:" + String(nama || "").toUpperCase().replace(/\s+/g, " ").trim();
@@ -116,11 +118,11 @@ const sekolahNama = () => (KK.T.sekolah && KK.T.sekolah.nama) || "SM Arab (JAIM)
 
 /* ---------------- menu & halaman ---------------- */
 const MENU = [
-  ["UTAMA", [["saya", "Koku saya"], ["dashboard", "Dashboard"], ["murid", "Data murid"], ["unit", "Unit & keahlian"], ["pilihan", "Pemilihan koku"]]],
-  ["AKTIVITI", [["perjumpaan", "Perjumpaan & kehadiran"], ["program", "Program & kalendar"], ["pencapaian", "Pencapaian & pertandingan"], ["jawatan", "Jawatan & pelibatan"]]],
+  ["UTAMA", [["saya", "Koku saya"], ["dashboard", "Dashboard"], ["murid", "Data murid"], ["unit", "Unit & keahlian"], ["penasihat", "Guru penasihat"], ["pilihan", "Pemilihan koku"]]],
+  ["AKTIVITI", [["perjumpaan", "Perjumpaan & kehadiran"], ["oprluar", "OPR pertandingan luar"], ["program", "Program & kalendar"], ["pencapaian", "Pencapaian & pertandingan"], ["jawatan", "Jawatan & pelibatan"]]],
   ["PENTAKSIRAN", [["pajsk", "Markah PAJSK"], ["gpa", "GPA, CGPA & merit 10%"], ["segak", "SEGAK & BMI"], ["bukti", "Sijil & bukti"]]],
   ["SUKAN", [["rumah", "Rumah sukan"], ["olahraga", "Olahraga"], ["md", "Merentas desa"], ["pingat", "Pungutan pingat"]]],
-  ["LAPORAN", [["slip", "Slip PAJSK"], ["kelas", "Keputusan kelas"], ["tl", "Senarai TL"], ["opr", "Laporan OPR"], ["gps", "Eksport GPS / IDME"]]],
+  ["LAPORAN", [["slip", "Slip PAJSK"], ["kelas", "Keputusan kelas"], ["kehadiran", "Kehadiran guru & murid"], ["tl", "Senarai TL"], ["opr", "Laporan OPR perjumpaan"], ["gps", "Eksport GPS / IDME"]]],
   ["SISTEM", [["tetapan", "Tetapan & import"]]]
 ];
 const LABEL = {}; MENU.forEach((g) => g[1].forEach((i) => { LABEL[i[0]] = i[1]; }));
@@ -147,6 +149,7 @@ function layout() {
     <div class="kk-scrim" data-a="tutupMenu"></div>
     <div class="kk-main">
       <div class="kk-top">
+        <a class="kk-ios-back" id="kk-ios-back" href="#/saya" aria-label="Kembali ke menu Koku"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg><span>Koku</span></a>
         <button type="button" class="kk-menu-btn" data-a="bukaMenu" aria-label="Buka menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
         <div class="kk-top-t" id="kk-top-t"></div>
         <label class="kk-tahun">Sesi <select id="kk-tahun">${opt(tahunAda, KK.tahun)}</select></label>
@@ -164,11 +167,32 @@ function layout() {
 function render() {
   routeDari();
   $$(".kk-side a[data-r]").forEach((a) => a.classList.toggle("on", a.dataset.r === KK.route));
-  $("#kk-top-t").textContent = LABEL[KK.route] || "";
+  $("#kk-top-t").textContent = KK.mode === "app" && KK.route === "saya" ? "Pengurusan Koku" : LABEL[KK.route] || "";
+  const bk = $("#kk-ios-back"); if (bk) bk.hidden = KK.route === "saya";
   document.body.classList.remove("kk-menu-on");
   const el = $("#kk-page");
   try { PG[KK.route](el); } catch (err) { console.error(err); el.innerHTML = `<div class="kk-empty">Ralat memaparkan halaman: ${E(err.message)}</div>`; }
   el.scrollTop = 0; window.scrollTo(0, 0);
+}
+
+/* ---------------- menu senarai gaya iOS (mod app) ---------------- */
+const IKON = {
+  dashboard: "M4 13h6V4H4zM14 20h6V11h-6zM4 20h6v-4H4zM14 7h6V4h-6z", murid: "M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 19v-1a3 3 0 0 0-2-2.8M15 4.2a3 3 0 0 1 0 5.6",
+  unit: "M4 7h16v12H4zM8 7V5h8v2", penasihat: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20a8 8 0 0 1 16 0", pilihan: "M5 12l4 4L19 6",
+  perjumpaan: "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4", oprluar: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3", program: "M4 6h16v14H4zM4 10h16M8 14h3",
+  pencapaian: "M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12M8.5 14 7 21l5-3 5 3-1.5-7", jawatan: "M4 7h16M4 12h10M4 17h7",
+  pajsk: "M4 20V10M10 20V4M16 20v-7M22 20H2", gpa: "M3 17l6-6 4 4 8-8M15 7h6v6", segak: "M3 12h4l3-7 4 14 3-7h4", bukti: "M14 3H6v18h12V7zM14 3v4h4",
+  rumah: "M3 11 12 4l9 7M5 10v10h14V10", olahraga: "M13 4a2 2 0 1 0 0 .1M8 21l3-6 3 2v4M6 12l3-3 4 1 3 3", md: "M3 20l6-10 4 6 3-4 5 8z", pingat: "M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10M9 12l-2 9 5-3 5 3-2-9",
+  slip: "M6 3h12v18H6zM9 8h6M9 12h6M9 16h4", kelas: "M4 6h16M4 12h16M4 18h16", kehadiran: "M9 11l2 2 4-4M4 4h16v16H4z", tl: "M12 8v5M12 16v.5M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0",
+  opr: "M6 3h12v18H6zM9 7h6M9 11h6", gps: "M12 3v12M7 10l5 5 5-5M5 21h14", tetapan: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+};
+const IKON_W = { UTAMA: "#0A84FF", AKTIVITI: "#FF9F0A", PENTAKSIRAN: "#30D158", SUKAN: "#FF375F", LAPORAN: "#BF5AF2", SISTEM: "#8E8E93" };
+function menuIos() {
+  return MENU.map((g) => {
+    const items = g[1].filter((i) => i[0] !== "saya" && !(["tetapan", "pilihan"].includes(i[0]) && !isPny()));
+    if (!items.length) return "";
+    return `<div class="ios-sec"><div class="ios-sec-t">${E(g[0])}</div><div class="ios-list">${items.map((i) => `<a class="ios-cell" href="#/${i[0]}"><span class="ios-ic" style="background:${IKON_W[g[0]]}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IKON[i[0]] || "M5 12h14"}"/></svg></span><span class="ios-lbl">${E(i[1])}</span><svg class="ios-chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m1 1 6 6-6 6"/></svg></a>`).join("")}</div></div>`;
+  }).join("");
 }
 
 /* ---------------- komponen paparan ---------------- */
@@ -182,7 +206,7 @@ const card = (t, inner, kanan, cls) => `<section class="kk-card ${cls || ""}">${
 function jadual(cols, rows, opts) {
   opts = opts || {};
   const th = cols.map((c, i) => `<th class="${(opts.c || []).includes(i) ? "c" : ""}">${E(c)}</th>`).join("");
-  const tr = rows.length ? rows.map((r) => `<tr${r._a ? ` data-a="${r._a}" data-id="${E(r._id)}" class="klik"` : ""}>${r.map((v, i) => `<td class="${(opts.c || []).includes(i) ? "c" : ""}">${v}</td>`).join("")}</tr>`).join("")
+  const tr = rows.length ? rows.map((r) => `<tr${r._a ? ` data-a="${r._a}" data-id="${E(r._id)}" class="klik"` : ""}>${r.map((v, i) => `<td class="${(opts.c || []).includes(i) ? "c" : ""}${i === 0 ? " t0" : ""}" data-label="${E(cols[i] || "")}">${v}</td>`).join("")}</tr>`).join("")
     : `<tr><td colspan="${cols.length}" class="kk-kosong">${E(opts.kosong || "Tiada rekod.")}</td></tr>`;
   return `<div class="kk-tbl-wrap"><table class="kk-tbl" style="min-width:${opts.min || 0}px"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>`;
 }
