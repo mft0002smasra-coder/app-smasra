@@ -1,0 +1,97 @@
+const { buat } = require("./mock");
+const assert = require("assert");
+let lulus = 0; const t = (n, f) => { try { f(); lulus++; console.log("ok  ", n); } catch (e) { console.log("GAGAL", n, "\n   ", e.message); process.exitCode = 1; } };
+const g = buat();
+t("pasang cipta tab & kata laluan", () => {
+  g.pasang();
+  ["SURAT", "KODING", "STAF", "TETAPAN", "LOG"].forEach((n) => assert(g.SS.AKTIF.getSheetByName(n), n));
+  assert(g.props.PW_ADMIN && g.props.PW_PENTADBIR && g.props.FOLDER_ID);
+  assert(g._log.some((l) => /ADMIN = /.test(l)));
+});
+const kataAdmin = g._log.join("\n").match(/ADMIN = (\w+)/)[1], kataPent = g._log.join("\n").match(/PENTADBIR = (\w+)/)[1];
+t("pasang kali kedua kekal kata laluan", () => { const p = g.props.PW_ADMIN; g.pasang(); assert.strictEqual(g.props.PW_ADMIN, p); });
+t("maklumatAwam lalai", () => { const a = g.maklumatAwam(); assert.strictEqual(a.nama, "NAMA SEKOLAH ANDA"); assert.strictEqual(a.singkatan, "SEKOLAH"); });
+t("login salah / betul", () => {
+  assert.strictEqual(g.login("ADMIN", "x").ok, false);
+  assert(g.login("ADMIN", kataAdmin).ok); assert(g.login("PENTADBIR", kataPent).ok); assert(g.login("USER", "").ok);
+  assert.strictEqual(g.login("PENTADBIR", kataAdmin).ok, false);
+});
+const A = g.login("ADMIN", kataAdmin).token, P = g.login("PENTADBIR", kataPent).token, U = g.login("USER").token;
+t("kebenaran", () => {
+  assert.throws(() => g.simpanSurat(U, {}), /kebenaran/);
+  assert.throws(() => g.simpanSurat(P, {}), /kebenaran/);
+  assert.throws(() => g.dapatTetapan(P), /kebenaran/);
+  assert.throws(() => g.cariSurat(U, "", "", "", "BUKU"), /kebenaran/);
+  assert.throws(() => g.cariSurat("palsu", "", "", ""), /SESI_TAMAT/);
+});
+t("tetapan simpan + singkatan uppercase + warna sah", () => {
+  g.simpanTetapan(A, { NAMA_SEKOLAH: "SMK Contoh", SINGKATAN: "smkc", WARNA_UTAMA: "#112233" });
+  const a = g.maklumatAwam(); assert.strictEqual(a.nama, "SMK Contoh"); assert.strictEqual(a.singkatan, "SMKC"); assert.strictEqual(a.warna, "#112233");
+  assert.throws(() => g.simpanTetapan(A, { WARNA_AKSEN: "merah" }), /#RRGGBB/);
+  assert.throws(() => g.simpanTetapan(A, { LOGO_URL: "javascript:alert(1)" }), /https/);
+});
+t("muat naik logo", () => { const r = g.muatNaikLogo(A, { base64: Buffer.from("png").toString("base64"), mimeType: "image/png", fileName: "l.png" }); assert(/lh3.googleusercontent.com\/d\/F/.test(r.url)); assert.strictEqual(g.maklumatAwam().logo, r.url); });
+t("logo bukan gambar ditolak", () => assert.throws(() => g.muatNaikLogo(A, { base64: "eA==", mimeType: "text/html" }), /gambar/));
+t("staf", () => { g.simpanStaf(A, "Cikgu A\nCikgu B\n\n"); assert.strictEqual(g.maklumatDaftar(A).staf.join("|"), "Cikgu A|Cikgu B"); });
+t("daftar surat + cadangan no + duplikat", () => {
+  const m = g.maklumatDaftar(A); assert(/^01\d{4}$/.test(m.cadanganNo), m.cadanganNo);
+  const r = g.simpanSurat(A, { noSurat: m.cadanganNo, tarikhPenerimaan: m.hariIni, tarikhSurat: "2026-12-01", noRujukan: "JPN.100/1", daripada: "JPN Melaka", perkara: "Mesyuarat <b>Kokurikulum</b>", dirujukKepada: "Cikgu A", kodFail: "100-1/4/7", fail: { base64: Buffer.from("pdf").toString("base64"), mimeType: "application/pdf", fileName: "a.pdf" } });
+  assert(r.ok); assert(/^02/.test(r.cadanganNo));
+  assert.throws(() => g.simpanSurat(A, { noSurat: m.cadanganNo, tarikhPenerimaan: m.hariIni, daripada: "x", perkara: "y" }), /sudah wujud/);
+  assert.throws(() => g.simpanSurat(A, { noSurat: "Z1", daripada: "x", perkara: "y" }), /Tarikh terima/);
+  const row = g.SS.AKTIF.getSheetByName("SURAT").data[1];
+  assert(Object.prototype.toString.call(row[2])==="[object Date]"); assert.strictEqual(row[9], "100-1/4/7"); assert(/drive.google.com/.test(row[8])); assert.strictEqual(row[10], "ADMIN");
+});
+t("koding + fail surat", () => {
+  const k = g.SS.AKTIF.getSheetByName("KODING");
+  k.getRange(2, 1, 3, 5).setValues([[100, "PENGURUSAN", "", "", ""], [100, "100-1", "100-1/4", "100-1/4/7", "Mesyuarat Kokurikulum"], [200, "200-1", "200-1/1", "200-1/1/1", "Kewangan"]]);
+  g.cache.KODING && delete g.cache.KODING;
+  const ck = g.cariKoding(U, "kokurikulum"); assert.strictEqual(ck.length, 1); assert.strictEqual(ck[0].kod, "100-1/4/7"); assert.strictEqual(ck[0].teks, "Mesyuarat Kokurikulum");
+  assert.strictEqual(g.senaraiFungsi(P).map((f) => f.kod).join(), "100,200");
+  assert.strictEqual(g.senaraiFungsi(P)[0].nama, "PENGURUSAN");
+  const f = g.failMengikutFungsi(P, "100"); assert.strictEqual(JSON.stringify(f), JSON.stringify([{ kod: "100-1/4/7", teks: "Mesyuarat Kokurikulum" }]));
+  const s = g.suratMengikutKod(P, "100-1/4/7"); assert.strictEqual(s.length, 1); assert.strictEqual(s[0].bil, "001");
+});
+t("carian + tahun + buku", () => {
+  const y = String(new Date().getFullYear());
+  assert.strictEqual(g.senaraiTahun(U).join(), y);
+  assert.strictEqual(g.cariSurat(U, "SEMUA", "SEMUA", "kokurikulum").jumlah, 1);
+  assert.strictEqual(g.cariSurat(U, "2001", "SEMUA", "").jumlah, 0);
+  const b = g.cariSurat(P, y, ("0" + (new Date().getMonth() + 1)).slice(-2), "", "BUKU"); assert.strictEqual(b.jumlah, 1);
+  assert(/^\d{4}-\d\d-\d\d$/.test(b.data[0].terimaIso));
+});
+t("kemaskini + padam", () => {
+  const x = g.cariSurat(A, "SEMUA", "SEMUA", "").data[0];
+  g.kemaskiniSurat(A, x.id, { noSurat: x.no, tarikhPenerimaan: x.terimaIso, daripada: "KPM", perkara: "Dikemas kini", kodFail: "200-1/1/1" });
+  const y = g.cariSurat(A, "SEMUA", "SEMUA", "").data[0]; assert.strictEqual(y.daripada, "KPM"); assert(y.url, "url kekal");
+  g.simpanSurat(A, { noSurat: "T2", tarikhPenerimaan: "2025-03-04", daripada: "x", perkara: "padam saya" });
+  const z = g.cariSurat(A, "SEMUA", "SEMUA", "padam saya").data[0]; g.padamSurat(A, z.id);
+  assert.strictEqual(g.cariSurat(A, "SEMUA", "SEMUA", "padam saya").jumlah, 0);
+  assert(g.senaraiTahun(U).length === 1);
+});
+t("tukar kata laluan", () => {
+  assert.throws(() => g.tukarKataLaluan(A, "ADMIN", "salah", "baru123"), /semasa salah/);
+  g.tukarKataLaluan(A, "PENTADBIR", "", "pentadbir1"); assert(g.login("PENTADBIR", "pentadbir1").ok);
+  assert.throws(() => g.tukarKataLaluan(A, "PENTADBIR", "", "123"), /6 aksara/);
+});
+t("had cubaan login", () => { for (let i = 0; i < 5; i++) g.login("ADMIN", "x"); assert(/Terlalu banyak/.test(g.login("ADMIN", kataAdmin).mesej)); delete g.cache.GAGAL_ADMIN; });
+t("import sheet lama (Form Responses 1)", () => {
+  const lama = g.spreadsheet("LAMA1234567890123456789012345"); g.SS[lama.getId()] = lama;
+  const fr = lama.insertSheet("Form Responses 1");
+  fr.getRange(1, 1, 3, 10).setValues([["Timestamp", "No surat", "T terima", "Ruj", "T surat", "Dari", "Perkara", "Rujuk", "Url", "Kod"], [new Date(2024, 0, 5), "010124", new Date(2024, 0, 5), "R1", new Date(2024, 0, 2), "PPD", "Lama 1", "Guru", "https://x", "100-1/4/7"], ["", "", "", "", "", "", "", "", "", ""]]);
+  const pw = lama.insertSheet("PASSWORD"); pw.getRange(1, 1, 2, 3).setValues([["admin", "Guru Lama", "p"], ["", "Guru Dua", ""]]);
+  const r = g.importSheetLama(A, "https://docs.google.com/spreadsheets/d/" + lama.getId() + "/edit"); assert(/1 surat/.test(r.mesej), r.mesej);
+  assert(!/staf/.test(r.mesej), "staf sedia ada tidak ditimpa");
+  const r2 = g.importSheetLama(A, lama.getId()); assert(/0 surat/.test(r2.mesej));
+  assert.strictEqual(g.cariSurat(U, "2024", "01", "").jumlah, 1);
+});
+t("import DATA MASTER (tanpa tarikh log)", () => {
+  const lama = g.spreadsheet("LAMA2234567890123456789012345"); g.SS[lama.getId()] = lama;
+  const dm = lama.insertSheet("DATA MASTER");
+  dm.getRange(1, 1, 2, 9).setValues([["NO. SURAT", "TARIKH PENERIMAAN", "NO. RUJUKAN SURAT", "TARIKH SURAT", "DARIPADA SIAPA", " ", "DIRUJUK KEPADA", "SURAT", "No Fail Surat"], ["0523", new Date(2023, 4, 9), "R9", new Date(2023, 4, 1), "JAIM", "Perkara DM", "PK", "https://y", "200-1/1/1"]]);
+  g.importSheetLama(A, lama.getId());
+  const x = g.cariSurat(U, "2023", "05", "").data[0]; assert.strictEqual(x.no, "0523"); assert.strictEqual(x.kod, "200-1/1/1"); assert.strictEqual(x.perkara, "Perkara DM"); assert.strictEqual(x.url, "https://y");
+});
+t("pautan bukan http tidak dipaparkan", () => { const s = g.SS.AKTIF.getSheetByName("SURAT"); s.data[1][8] = "javascript:alert(1)"; assert.strictEqual(g.cariSurat(U, "SEMUA", "SEMUA", "").data.find((d) => d.url && /javascript/.test(d.url)), undefined); });
+t("setSemulaKataLaluanAdmin", () => { g.setSemulaKataLaluanAdmin(); const k = g._log.pop().match(/: (\w+)$/)[1]; assert(g.login("ADMIN", k).ok); });
+console.log(`\n${lulus} lulus`);
