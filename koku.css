@@ -249,3 +249,6 @@ html.kk-html ::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
 .kk-hrow .kk-in.lebar { width: 120px; }
 .kk-hrow select { height: 36px; border-radius: 10px; border: 1px solid #243249; background: #0B1220; color: #E6EDF7; padding: 0 8px; }
 body:not([data-kk-mode="app"]) .kk-ios-back { display: none !important; }
+.kk-ag-j { background: var(--medan); border-radius: 14px; padding: 12px 14px; }
+.kk-ag-j > b { display: block; margin-bottom: 4px; font-family: Poppins, sans-serif; }
+.kk-pra details summary { cursor: pointer; }

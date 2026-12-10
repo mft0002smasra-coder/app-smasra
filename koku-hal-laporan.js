@@ -127,7 +127,8 @@ PG.tetapan = (el) => {
         <div class="kk-row">${fld("Emas", inp("emas", mata.emas, 'type="number" min="0"'))}${fld("Perak", inp("perak", mata.perak, 'type="number" min="0"'))}${fld("Gangsa", inp("gangsa", mata.gangsa, 'type="number" min="0"'))}</div>
         ${fld("Merentas desa (kedudukan 1, 2, 3 …)", inp("md", (mata.md || []).join(", ")))}<button class="kk-btn pri" type="submit">Simpan mata</button></form>
     </div>
-    <section class="kk-card"><div class="kk-card-h"><h2>Import daripada Excel</h2></div>
+    ${kadAgihan()}
+    <section class="kk-card"><div class="kk-card-h"><h2>Import lain (IDME / sistem lama)</h2></div>
       <p class="kk-dim">Untuk memindahkan data daripada IDME atau sistem koku lama (V1–V7, Koku + Sukan). Sistem mengesan lajur <b>No. KP / IC</b>, <b>Kelab</b>, <b>Beruniform / Badan</b>, <b>Sukan</b>, dan jika ada <b>Rumah</b>, <b>Jawatan</b>, <b>GPA</b>. Murid dipadankan dengan Data Murid melalui No. KP. Unit yang belum wujud dicipta sendiri. Anda akan melihat pratonton sebelum apa-apa disimpan.</p>
       <div class="kk-row">${fld("Data ini untuk sesi", `<input type="number" id="kk-imp-tahun" value="${KK.tahun}">`)}<label class="kk-btn pri kk-file">Pilih fail Excel / CSV<input type="file" id="kk-imp-fail" accept=".xlsx,.xls,.csv" hidden></label></div>
       <div id="kk-imp-pra"></div></section>`;
@@ -141,6 +142,7 @@ PG.tetapan = (el) => {
     return simpanTetapan({ rumah: list });
   });
   $("#kk-imp-fail").onchange = (e) => importFail(e.target.files[0]).catch((err) => toast(err.message, 6000));
+  $("#kk-ag-fail").onchange = (e) => { prosesAgihan(e.target.files[0]).catch((err) => toast(err.message, 6000)); e.target.value = ""; };
 };
 const barisRumah = (h, i) => `<div class="kk-rumah-b kk-row" data-id="${E(h.id)}">${fld("Nama", `<input data-r="nama" value="${E(h.nama)}">`)}${fld("Warna", `<input data-r="warna" type="color" value="${E(h.warna || "#22D3EE")}">`, "sempit")}${fld("Ketua rumah (emel)", `<input data-r="ketua" value="${E(h.ketua || "")}">`)}</div>`;
 A.tambahRumah = () => { const box = $("#kk-rumah-list"); if (box.querySelector("p")) box.innerHTML = ""; box.insertAdjacentHTML("beforeend", barisRumah({ id: uid(), nama: "", warna: ["#F87171", "#60A5FA", "#34D399", "#FBBF24", "#A78BFA", "#F472B6"][box.children.length % 6] }, box.children.length)); };
