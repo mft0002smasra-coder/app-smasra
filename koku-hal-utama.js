@@ -26,7 +26,8 @@ PG.saya = (el) => {
   }).join("");
   el.innerHTML = hdr("KOKU SAYA", "Assalamualaikum, " + (KK.P.nama || KK.user.nama || ""), "Unit yang anda menjadi guru penasihat bagi sesi " + KK.tahun + ".") +
     (us.length ? `<div class="kk-grid2">${kad}</div>` : `<div class="kk-empty">Anda belum ditetapkan sebagai guru penasihat mana-mana unit bagi sesi ${KK.tahun}. Penyelaras Koku boleh menambah anda di halaman <a href="#/unit">Unit & keahlian</a>.</div>`) +
-    `<div class="kk-grid3" style="margin-top:14px">
+    (KK.mode === "app" ? menuIos() : "") +
+    `<div class="kk-grid3 kk-web-only" style="margin-top:14px">
       <a class="kk-card kk-pintas" href="#/program"><b>Program & kalendar</b><small>Perjumpaan, kem, pertandingan</small></a>
       <a class="kk-card kk-pintas" href="#/pingat"><b>Kejohanan sukan</b><small>Pungutan pingat rumah</small></a>
       <a class="kk-card kk-pintas" href="#/slip"><b>Slip PAJSK</b><small>Semak & cetak slip murid</small></a>
