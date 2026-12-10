@@ -17,7 +17,7 @@
  */
 
 /* ========================= Pemalar ========================= */
-var VERSI = "2.1";
+var VERSI = "2.2";
 var TAB = { SURAT: "SURAT", KODING: "KODING", STAF: "STAF", TETAPAN: "TETAPAN", LOG: "LOG" };
 var HEAD_SURAT = ["TARIKH DAFTAR", "NO. SURAT", "TARIKH TERIMA", "NO. RUJUKAN", "TARIKH SURAT", "DARIPADA", "PERKARA", "DIRUJUK KEPADA", "PAUTAN FAIL", "KOD FAIL", "DIDAFTAR OLEH", "ID"];
 var C = { LOG: 0, NO: 1, TERIMA: 2, RUJ: 3, TSURAT: 4, DARI: 5, PERKARA: 6, RUJUK: 7, URL: 8, KOD: 9, OLEH: 10, ID: 11 };
@@ -313,6 +313,54 @@ function suratMengikutKod(token, kod) {
   });
 }
 
+/* ========================= Cadangan kod fail automatik ========================= */
+var HENTI = ("dan yang untuk bagi di ke dari daripada dengan pada oleh atau serta dalam kepada telah akan ini itu adalah sebagai secara " +
+  "tahun bil no jld sesi kali the and of for to in on mengenai berkenaan tentang hal perkara surat makluman pemakluman permohonan " +
+  "negeri melaka kementerian pendidikan malaysia jabatan " +
+  "jaim sma asyraf al smasra").split(" ");
+function token_(t) {
+  var o = {}, w = String(t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/);
+  var prev = "";
+  for (var i = 0; i < w.length; i++) {
+    var x = w[i];
+    if (x.length >= 3 && !/^\d+$/.test(x) && HENTI.indexOf(x) === -1) { o[x] = 1; if (prev) o[prev + "_" + x] = 1; prev = x; }
+  }
+  return Object.keys(o);
+}
+function kodSah_(k) { return /^\d{3}-\d+(\/\d+)*$/.test(String(k || "").trim()); }
+/** Cadang kod fail berdasarkan surat lepas yang serupa (sejarah) dan teks koding. */
+function cadangKod_(perkara, daripada, rujukan) {
+  var q = token_(perkara + " " + (daripada || ""));
+  if (!q.length) return [];
+  var docs = [], df = {}, kd = koding_();
+  semuaSurat_().forEach(function (x, i) {
+    var k = String(x.r[C.KOD] || "").trim(); if (!kodSah_(k)) return;
+    docs.push({ k: k, t: token_(x.r[C.PERKARA] + " " + x.r[C.DARI]), w: 1, i: i });
+  });
+  var nSej = docs.length;
+  kd.forEach(function (r) {
+    for (var j = 3; j >= 1; j--) if (kodSah_(r[j])) { docs.push({ k: r[j], t: token_(r[j + 1] || ""), w: 0.6, i: -1 }); break; }
+  });
+  docs.forEach(function (d) { d.t.forEach(function (t) { df[t] = (df[t] || 0) + 1; }); });
+  var N = docs.length, qs = {}; q.forEach(function (t) { qs[t] = 1; });
+  var hasil = [];
+  docs.forEach(function (d) {
+    var sk = 0;
+    for (var j = 0; j < d.t.length; j++) if (qs[d.t[j]]) sk += Math.log((N + 1) / (df[d.t[j]] + 0.5));
+    if (sk > 0) { sk = sk / Math.sqrt(d.t.length + 2) * d.w * (d.i >= 0 ? 1 + 0.3 * d.i / Math.max(nSej, 1) : 1); hasil.push({ k: d.k, s: sk }); }
+  });
+  hasil.sort(function (a, b) { return b.s - a.s; });
+  var agg = {}, n = 0;
+  for (var i = 0; i < hasil.length && n < 50; i++, n++) agg[hasil[i].k] = (agg[hasil[i].k] || 0) + hasil[i].s * (1 - i / 55);
+  var top = Object.keys(agg).map(function (k) { return { kod: k, s: agg[k] }; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 4);
+  var jum = top.reduce(function (a, b) { return a + b.s; }, 0) || 1;
+  return top.map(function (x) { return { kod: x.kod, teks: teksKod_(x.kod, kd), yakin: Math.round(100 * x.s / jum) }; });
+}
+function cadangKod(token, perkara, daripada, rujukan) {
+  sesi_(token, "ADMIN");
+  return cadangKod_(perkara, daripada, rujukan);
+}
+
 /* ========================= Daftar surat (ADMIN) ========================= */
 function staf_() {
   var s = sh_(TAB.STAF), n = s.getLastRow();
@@ -395,8 +443,21 @@ function padamSurat(token, id) {
 function dapatTetapan(token) {
   sesi_(token, "ADMIN");
   var t = tetapan_();
-  return { tetapan: t, staf: staf_(), bilSurat: semuaSurat_().length, bilKoding: koding_().length, sheetUrl: ss_().getUrl(), folderUrl: folder_().getUrl(), versi: VERSI };
+  var f = folder_();
+  return { tetapan: t, staf: staf_(), bilSurat: semuaSurat_().length, bilKoding: koding_().length, sheetUrl: ss_().getUrl(), folderUrl: f.getUrl(), folderNama: f.getName(), versi: VERSI };
 }
+/** Tetapkan folder Google Drive untuk simpan fail surat (pautan atau ID folder). */
+function tetapFolder(token, url) {
+  var peranan = sesi_(token, "ADMIN");
+  var m = String(url || "").match(/folders\/([-\w]{20,})/) || String(url || "").match(/^\s*([-\w]{20,})\s*$/) || String(url || "").match(/[?&]id=([-\w]{20,})/);
+  if (!m) throw new Error("Pautan folder tidak sah. Salin pautan folder dari Google Drive (https://drive.google.com/drive/folders/...).");
+  var f;
+  try { f = DriveApp.getFolderById(m[1]); f.getName(); } catch (e) { throw new Error("Folder tidak dapat dibuka. Pastikan akaun yang deploy sistem ini ada akses Editor pada folder itu."); }
+  PropertiesService.getScriptProperties().setProperty("FOLDER_ID", m[1]);
+  log_(peranan, "Tukar folder fail surat", f.getName());
+  return { ok: true, mesej: "Fail surat akan disimpan dalam folder \"" + f.getName() + "\".", folderUrl: f.getUrl(), folderNama: f.getName() };
+}
+
 function simpanTetapan(token, o) {
   var peranan = sesi_(token, "ADMIN");
   Object.keys(LALAI).forEach(function (k) {

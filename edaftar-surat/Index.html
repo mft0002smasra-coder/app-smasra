@@ -51,6 +51,10 @@
   #muat{ position:fixed; inset:0; background:rgba(255,255,255,.6); z-index:3000; display:none; align-items:center; justify-content:center; }
   .toast-container{ z-index:3100; }
   .kod-pilih{ cursor:pointer; }
+  .lencana-auto{ background:var(--aksen); color:#111; font-weight:800; font-size:11px; letter-spacing:.5px; }
+  .cip{ display:inline-block; border:1px solid #c9d3e3; background:#fff; border-radius:20px; padding:2px 10px; margin:2px 4px 2px 0; cursor:pointer; font-size:12px; }
+  .cip:hover{ border-color:var(--utama); }
+  .cip.aktif{ background:var(--utama); color:#fff; border-color:var(--utama); }
   .kod-pilih:hover{ background:#fff7d6; }
   .lencana{ font-size:11px; font-weight:700; background:var(--aksen); color:#111; padding:2px 8px; border-radius:20px; }
   .logo-pratonton{ width:110px; height:110px; object-fit:contain; border:2px dashed #c9d3e3; border-radius:14px; padding:6px; background:#fff; }
@@ -145,9 +149,12 @@
               <label class="form-label">Kod Fail</label>
               <div class="input-group">
                 <span class="input-group-text fw-bold text-utama" id="df-prefix">SEKOLAH.</span>
-                <input id="df-kod" class="form-control" placeholder="cth. 100-1/4/7">
+                <input id="df-kod" class="form-control" placeholder="Auto selepas isi Perkara">
+                <span class="input-group-text lencana-auto" id="df-auto" style="display:none" title="Kod dicadangkan oleh sistem">AUTO</span>
                 <button class="btn btn-outline-secondary" type="button" id="df-cari-kod"><i class="bi bi-search"></i> Cari kod</button>
               </div>
+              <div class="small mt-1" id="df-kod-teks"></div>
+              <div class="small mt-1" id="df-cadangan"></div>
             </div>
             <div class="col-lg-6"><label class="form-label">Fail (PDF/gambar, maks 15 MB)</label><input type="file" id="df-fail" class="form-control" accept=".pdf,image/*,.doc,.docx"></div>
             <div class="col-12"><label class="form-label">Atau pautan fail sedia ada (pilihan)</label><input id="df-pautan" class="form-control" placeholder="https://drive.google.com/..."></div>
@@ -269,6 +276,10 @@
           <div class="kad p-3 p-md-4 h-100">
             <div class="kad-h"><i class="bi bi-info-circle"></i> Sistem</div>
             <div id="tt-sistem" class="small mb-3"></div>
+            <label class="form-label">Folder simpanan fail surat (Google Drive)</label>
+            <div class="small mb-1">Semasa: <a id="tt-folder-pautan" href="#" target="_blank" rel="noopener"></a></div>
+            <div class="input-group input-group-sm mb-1"><input id="tt-folder" class="form-control" placeholder="https://drive.google.com/drive/folders/..."><button class="btn btn-utama" id="tt-folder-btn">Tetapkan</button></div>
+            <div class="form-text mb-3">Surat yang dimuat naik selepas ini akan disimpan dalam folder ini. Akaun yang deploy sistem mesti ada akses Editor pada folder.</div>
             <label class="form-label">Import daripada Google Sheet eDaftar lama</label>
             <div class="input-group input-group-sm"><input id="tt-import" class="form-control" placeholder="Pautan / ID Google Sheet lama"><button class="btn btn-outline-secondary" id="tt-import-btn">Import</button></div>
             <div class="form-text">Menyalin surat (tab Form Responses 1 atau DATA MASTER), koding dan nama staf. Rekod yang sama tidak diulang.</div>
@@ -410,8 +421,40 @@
   function borangKosong(){
     $("f-daftar").reset(); $("df-id").value = ""; $("df-tajuk").textContent = "Daftar Surat Masuk"; $("df-btn").textContent = "SIMPAN REKOD";
     $("df-no").value = cadangan; $("df-terima").value = new Date().toISOString().slice(0,10);
+    cadSemasa = []; tandaAuto(true); paparTeksKod(); paparCadangan();
   }
   $("df-reset").onclick = borangKosong;
+  /* ---- Kod fail automatik ---- */
+  var kodAuto = true, kodTimer2 = null, cadSemasa = [], kodTeks = {};
+  function tandaAuto(on){ kodAuto = on; $("df-auto").style.display = on && $("df-kod").value ? "" : "none"; }
+  function paparTeksKod(){
+    var k = $("df-kod").value.trim(), t = kodTeks[k];
+    $("df-kod-teks").innerHTML = k && t ? '<span class="text-utama fw-semibold">'+esc(noFail(k))+'</span> &middot; '+esc(t) : "";
+  }
+  function paparCadangan(){
+    var k = $("df-kod").value.trim();
+    $("df-cadangan").innerHTML = cadSemasa.length > 1 ? '<span class="text-muted">Cadangan lain: </span>' + cadSemasa.map(function(c){
+      return '<span class="cip'+(c.kod===k?' aktif':'')+'" data-cad="'+esc(c.kod)+'" title="'+esc(c.teks)+'">'+esc(c.kod)+' <span class="opacity-75">'+esc((c.teks||"").slice(0,32))+'</span></span>';
+    }).join("") : "";
+  }
+  function mintaCadangan(){
+    var p = $("df-perkara").value.trim();
+    if (p.length < 8 || !kodAuto) return;
+    apiSesi("cadangKod", p, $("df-dari").value).then(function(c){
+      if (!kodAuto || $("df-perkara").value.trim() !== p) return;
+      cadSemasa = c || []; cadSemasa.forEach(function(x){ kodTeks[x.kod] = x.teks; });
+      if (cadSemasa.length) { $("df-kod").value = cadSemasa[0].kod; tandaAuto(true); }
+      paparTeksKod(); paparCadangan();
+    }).catch(function(){});
+  }
+  function jadualCadangan(){ clearTimeout(kodTimer2); kodTimer2 = setTimeout(mintaCadangan, 700); }
+  $("df-perkara").addEventListener("input", jadualCadangan);
+  $("df-dari").addEventListener("change", jadualCadangan);
+  $("df-kod").addEventListener("input", function(){ tandaAuto(false); paparTeksKod(); paparCadangan(); });
+  $("df-cadangan").onclick = function(ev){
+    var c = ev.target.closest("[data-cad]"); if (!c) return;
+    $("df-kod").value = c.dataset.cad; tandaAuto(false); paparTeksKod(); paparCadangan();
+  };
   $("df-pilih-staf").onchange = function(){
     var n = this.value; this.value = ""; if (!n) return;
     var ada = $("df-rujuk").value.split(",").map(function(x){ return x.trim(); }).filter(String);
@@ -434,16 +477,16 @@
   };
   /* Modal koding */
   var mKod = null, kodTimer = null;
-  $("df-cari-kod").onclick = function(){ mKod = mKod || new bootstrap.Modal($("m-kod")); $("mk-kata").value = $("df-kod").value; mKod.show(); cariKodModal(); };
+  $("df-cari-kod").onclick = function(){ mKod = mKod || new bootstrap.Modal($("m-kod")); $("mk-kata").value = kodAuto ? $("df-perkara").value.split(/\s+/).filter(function(w){ return w.length > 4; }).slice(0,2).join(" ") : $("df-kod").value; mKod.show(); cariKodModal(); };
   $("mk-kata").oninput = function(){ clearTimeout(kodTimer); kodTimer = setTimeout(cariKodModal, 300); };
   function cariKodModal(){
     apiSesi("cariKoding", $("mk-kata").value).then(function(r){
       $("mk-isi").innerHTML = r.length ? r.map(function(x){
-        return '<tr class="kod-pilih" data-kod="'+esc(x.kod)+'"><td class="fw-bold text-nowrap">'+esc(x.kod)+'</td><td>'+esc(x.teks)+'</td></tr>';
+        return '<tr class="kod-pilih" data-kod="'+esc(x.kod)+'" data-teks="'+esc(x.teks)+'"><td class="fw-bold text-nowrap">'+esc(x.kod)+'</td><td>'+esc(x.teks)+'</td></tr>';
       }).join("") : '<tr><td class="text-muted">Tiada padanan.</td></tr>';
     }).catch(salah);
   }
-  $("mk-isi").onclick = function(ev){ var tr = ev.target.closest("[data-kod]"); if (!tr) return; $("df-kod").value = tr.dataset.kod; mKod.hide(); };
+  $("mk-isi").onclick = function(ev){ var tr = ev.target.closest("[data-kod]"); if (!tr) return; $("df-kod").value = tr.dataset.kod; kodTeks[tr.dataset.kod] = tr.dataset.teks || ""; tandaAuto(false); paparTeksKod(); paparCadangan(); mKod.hide(); };
 
   /* ---------- Buku daftar ---------- */
   function sel(x){
@@ -470,6 +513,7 @@
       var x = S.buku[+e.dataset.edit];
       $("df-id").value = x.id; $("df-no").value = x.no; $("df-terima").value = x.terimaIso; $("df-tsurat").value = x.tsuratIso; $("df-ruj").value = x.rujukan;
       $("df-dari").value = x.daripada; $("df-perkara").value = x.perkara; $("df-rujuk").value = x.dirujuk; $("df-kod").value = x.kod; $("df-pautan").value = x.url; $("df-fail").value = "";
+      cadSemasa = []; tandaAuto(!x.kod); paparTeksKod(); paparCadangan();
       $("df-tajuk").textContent = "Kemas Kini Surat " + x.no; $("df-btn").textContent = "SIMPAN PERUBAHAN";
       bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#t-daftar"]')).show();
     }
@@ -555,7 +599,8 @@
       contohNo(); $("tt-logo-pra").src = d.tetapan.LOGO_URL || "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
       $("tt-staf").value = d.staf.join("\n");
       $("tt-sistem").innerHTML = "Versi <b>"+esc(d.versi)+"</b><br>"+d.bilSurat+" surat &middot; "+d.bilKoding+" baris koding<br>" +
-        '<a href="'+esc(d.sheetUrl)+'" target="_blank" rel="noopener">Buka Google Sheet pangkalan data</a><br><a href="'+esc(d.folderUrl)+'" target="_blank" rel="noopener">Buka folder fail surat</a>';
+        '<a href="'+esc(d.sheetUrl)+'" target="_blank" rel="noopener">Buka Google Sheet pangkalan data</a>';
+      $("tt-folder-pautan").href = d.folderUrl; $("tt-folder-pautan").textContent = d.folderNama || "Folder fail surat";
     }).catch(salah);
   }
   function contohNo(){ $("tt-contoh").textContent = ($("tt-SINGKATAN").value.toUpperCase() || "SEKOLAH") + ".100-1/4/7"; }
@@ -574,6 +619,10 @@
       }).catch(salah);
     };
     r.readAsDataURL(f);
+  };
+  $("tt-folder-btn").onclick = function(){
+    var v = $("tt-folder").value.trim(); if (!v) { toast("Tampal pautan folder Google Drive dahulu.","warning"); return; }
+    muat(true); apiSesi("tetapFolder", v).then(function(r){ muat(false); toast(r.mesej); $("tt-folder").value = ""; $("tt-folder-pautan").href = r.folderUrl; $("tt-folder-pautan").textContent = r.folderNama; }).catch(salah);
   };
   $("tt-LOGO_URL").oninput = function(){ if (/^https:\/\//.test(this.value)) $("tt-logo-pra").src = this.value; };
   $("tt-staf-simpan").onclick = function(){ muat(true); apiSesi("simpanStaf", $("tt-staf").value).then(function(r){ muat(false); toast(r.mesej); sediaDaftar(); }).catch(salah); };

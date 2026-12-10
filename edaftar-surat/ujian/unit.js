@@ -93,5 +93,20 @@ t("import DATA MASTER (tanpa tarikh log)", () => {
   const x = g.cariSurat(U, "2023", "05", "").data[0]; assert.strictEqual(x.no, "0523"); assert.strictEqual(x.kod, "200-1/1/1"); assert.strictEqual(x.perkara, "Perkara DM"); assert.strictEqual(x.url, "https://y");
 });
 t("pautan bukan http tidak dipaparkan", () => { const s = g.SS.AKTIF.getSheetByName("SURAT"); s.data[1][8] = "javascript:alert(1)"; assert.strictEqual(g.cariSurat(U, "SEMUA", "SEMUA", "").data.find((d) => d.url && /javascript/.test(d.url)), undefined); });
+t("tetapFolder", () => {
+  const r = g.tetapFolder(A, "https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz?usp=sharing"); assert.strictEqual(g.props.FOLDER_ID, "1AbCdEfGhIjKlMnOpQrStUvWxYz"); assert(/Folder 1AbC/.test(r.mesej));
+  assert.throws(() => g.tetapFolder(A, "bukan pautan"), /tidak sah/);
+  assert.throws(() => g.tetapFolder(A, "TIADA_AKSES_xxxxxxxxxxxxxxx"), /akses Editor/);
+  assert.throws(() => g.tetapFolder(P, "1AbCdEfGhIjKlMnOpQrStUvWxYz"), /kebenaran/);
+  assert.strictEqual(g.dapatTetapan(A).folderNama, "Folder 1AbCdEfGhIjKlMnOpQrStUvWxYz");
+});
+t("cadangKod daripada sejarah", () => {
+  g.simpanSurat(A, { noSurat: "K1", tarikhPenerimaan: "2026-01-05", daripada: "PPD", perkara: "Kejohanan olahraga MSSD peringkat daerah", kodFail: "600-5/4/3" });
+  g.simpanSurat(A, { noSurat: "K2", tarikhPenerimaan: "2026-02-05", daripada: "PPD", perkara: "Kejohanan bola sepak MSSD", kodFail: "600-5/4/3" });
+  const c = g.cadangKod(A, "Penyertaan kejohanan olahraga MSSD 2027", "PPD");
+  assert.strictEqual(c[0].kod, "600-5/4/3");
+  assert.strictEqual(g.cadangKod(A, "dan yang", "").length, 0);
+  assert.throws(() => g.cadangKod(U, "x"), /kebenaran/);
+});
 t("setSemulaKataLaluanAdmin", () => { g.setSemulaKataLaluanAdmin(); const k = g._log.pop().match(/: (\w+)$/)[1]; assert(g.login("ADMIN", k).ok); });
 console.log(`\n${lulus} lulus`);

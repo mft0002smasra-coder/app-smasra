@@ -66,7 +66,15 @@ Gantikan `Code.gs` dan `Index`, kemudian **Deploy → Manage deployments → ✏
 - Surat, koding dan senarai staf akan disalin. Rekod yang sama tidak diulang.
 - Akaun yang memasang sistem mesti ada akses kepada Sheet lama.
 
-**Di mana fail surat disimpan?** Dalam folder Google Drive bernama *eDaftar Surat - (singkatan)*. Folder ini dicipta secara automatik di sebelah Google Sheet. Pautan folder ada dalam tab TETAPAN.
+**Di mana fail surat disimpan?** Secara asal, fail surat disimpan dalam folder Google Drive bernama *eDaftar Surat - (singkatan)*. Folder ini dicipta secara automatik di sebelah Google Sheet.
+
+Untuk guna folder sendiri, buka **TETAPAN → Folder simpanan fail surat**, tampal pautan folder Drive, kemudian klik **Tetapkan**. Akaun yang deploy sistem mesti ada akses Editor pada folder itu.
+
+**Kod fail automatik?** Ya. Selepas Perkara diisi, sistem mencadangkan kod fail dan menandakannya **AUTO**.
+- Cadangan ini berdasarkan surat lepas yang serupa dan teks koding.
+- Sistem juga memaparkan beberapa cadangan lain yang boleh diklik.
+- Kalau tidak setuju dengan cadangan, klik **Cari kod**.
+- Ketepatan cadangan bertambah apabila lebih banyak surat didaftarkan dengan kod.
 
 **Boleh ubah koding fail?** Boleh. Edit terus tab **KODING** dalam Google Sheet.
 - Lajur: FUNGSI, AKTIVITI, SUB-AKTIVITI, TRANSAKSI/FAIL, KETERANGAN.
@@ -87,7 +95,7 @@ Gantikan `Code.gs` dan `Index`, kemudian **Deploy → Manage deployments → ✏
 
 ```
 cd ujian && npm i bootstrap@5.3.3 bootstrap-icons@1.11.3 playwright
-node unit.js   # 19 ujian fungsi pelayan
+node unit.js   # 21 ujian fungsi pelayan
 node ui.js     # ujian paparan (desktop + telefon)
 ```
 

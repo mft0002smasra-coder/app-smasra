@@ -63,7 +63,7 @@ function buat() {
     ScriptApp: { getService: () => ({ getUrl: () => "https://script/exec" }) },
     Logger: { log: (m) => ctx._log.push(m) }, _log: []
   };
-  function folder(id) { return { getId: () => id, getUrl: () => "https://drive/" + id, addFolder: () => {}, createFile: (b) => { fail.push(b); const fid = "F" + fail.length; return { getId: () => fid, getUrl: () => "https://drive.google.com/file/d/" + fid + "/view", setSharing: () => {} }; } }; }
+  function folder(id) { if (id === "TIADA_AKSES_xxxxxxxxxxxxxxx") throw new Error("no access"); return { getName: () => "Folder " + id, moveTo: () => {}, getId: () => id, getUrl: () => "https://drive/" + id, addFolder: () => {}, createFile: (b) => { fail.push(b); const fid = "F" + fail.length; return { getId: () => fid, getUrl: () => "https://drive.google.com/file/d/" + fid + "/view", setSharing: () => {} }; } }; }
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(__dirname + "/../Code.gs", "utf8"), ctx);
   ctx.SS = SS; ctx.props = props; ctx.cache = cache; ctx.failDrive = fail; ctx.spreadsheet = spreadsheet;

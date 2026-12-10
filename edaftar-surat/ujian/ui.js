@@ -54,9 +54,15 @@ const shot = path.join(__dirname, "shot"); fs.mkdirSync(shot, { recursive: true 
       if ((await p.textContent("#df-prefix")) !== "SMKTC.") errs.push("prefix " + (await p.textContent("#df-prefix")));
       await p.fill("#df-ruj", "JPN.100-1/4/7 (3)"); await p.fill("#df-dari", "JPN Melaka"); await p.fill("#df-perkara", "Mesyuarat <script>x</script> Kokurikulum Daerah");
       await p.selectOption("#df-pilih-staf", "Cikgu Aminah"); await p.selectOption("#df-pilih-staf", "Cikgu Badrul"); if ((await p.inputValue("#df-rujuk")) !== "Cikgu Aminah, Cikgu Badrul") errs.push("pilih staf");
+      await p.fill("#df-perkara", "Mesyuarat Kokurikulum Daerah"); await p.waitForTimeout(1200);
+      if ((await p.inputValue("#df-kod")) !== "100-1/4/7") errs.push("kod auto: " + (await p.inputValue("#df-kod")));
+      if (!(await p.isVisible("#df-auto"))) errs.push("lencana AUTO tiada");
+      await p.screenshot({ path: `${shot}/${vp.n}-3a-auto.png` });
+      await p.fill("#df-perkara", "Mesyuarat <script>x</script> Kokurikulum Daerah");
       await p.click("#df-cari-kod"); await p.waitForTimeout(400); await p.fill("#mk-kata", "koku"); await p.waitForTimeout(600);
       await p.screenshot({ path: `${shot}/${vp.n}-3-kod.png` });
       await p.click('#mk-isi [data-kod="100-1/4/7"]'); await p.waitForTimeout(400);
+      if (await p.isVisible("#df-auto")) errs.push("AUTO masih selepas pilih manual");
       await p.setInputFiles("#df-fail", { name: "surat.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF") });
       await p.click("#f-daftar button[type=submit]"); await p.waitForTimeout(600);
       await p.screenshot({ path: `${shot}/${vp.n}-4-daftar.png` });
