@@ -73,7 +73,11 @@ const shot = path.join(__dirname, "shot"); fs.mkdirSync(shot, { recursive: true 
       await p.screenshot({ path: `${shot}/${vp.n}-5-buku.png` });
       // edit
       await p.click("[data-edit='0']"); await p.waitForTimeout(300);
-      await p.fill("#df-dari", "PPD Alor Gajah"); await p.click("#f-daftar button[type=submit]"); await p.waitForTimeout(800);
+      await p.fill("#df-dari", "PPD Alor Gajah");
+      await p.fill("#df-kod", "SMKTC.100-1/4/7"); await p.dispatchEvent("#df-kod", "change");
+      if ((await p.inputValue("#df-kod")) !== "100-1/4/7") errs.push("awalan kod tidak dibuang: " + (await p.inputValue("#df-kod")));
+      await p.click("#f-daftar button[type=submit]"); await p.waitForTimeout(800);
+      if (!/SMKTC\.100-1\/4\/7/.test(await p.textContent("#bk-isi"))) errs.push("kod tidak dipapar selepas edit");
       if (!/PPD Alor Gajah/.test(await p.textContent("#bk-isi"))) errs.push("edit tidak tersimpan");
       // Fail surat
       await p.click('[data-bs-target="#t-fail"]'); await p.waitForTimeout(300);

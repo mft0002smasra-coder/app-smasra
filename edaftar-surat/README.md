@@ -84,6 +84,8 @@ Untuk guna folder sendiri, buka **TETAPAN → Folder simpanan fail surat**, tamp
 
 **No. Surat automatik?** Sistem mencadangkan nombor seterusnya dalam format `BBMMYY` (cth. `071226` ialah surat ke-7, Disember 2026). Admin masih boleh menukarnya. Cadangan ini boleh dimatikan dalam Tetapan.
 
+**Data ditampal terus ke Google Sheet?** Sistem membaca kod fail dengan atau tanpa awalan sekolah (`SMASRA.100-1/4/7` atau `100-1/4/7`), dan No. Surat yang hilang sifar hadapan (`11226`). Tekan **TETAPAN &rarr; Baiki data** sekali untuk kemaskan data dalam Sheet.
+
 **Data baru tidak muncul?** Semua surat dimuatkan ke pelayar sekali semasa log masuk, supaya carian, Buku Daftar dan Fail Surat serta-merta.
 - Surat yang anda daftar atau edit sendiri akan terus dipaparkan.
 - Untuk melihat surat yang baru didaftar oleh admin lain, tekan butang 🔄 di atas kanan.
@@ -99,7 +101,7 @@ Untuk guna folder sendiri, buka **TETAPAN → Folder simpanan fail surat**, tamp
 
 ```
 cd ujian && npm i bootstrap@5.3.3 bootstrap-icons@1.11.3 playwright
-node unit.js   # 25 ujian fungsi pelayan
+node unit.js   # 26 ujian fungsi pelayan
 node ui.js     # ujian paparan (desktop + telefon)
 ```
 

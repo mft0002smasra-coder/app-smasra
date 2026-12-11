@@ -56,7 +56,7 @@ function buat() {
     },
     DriveApp: {
       getFolderById: (id) => folder(id), createFolder: () => folder("FOLDER"),
-      getFileById: () => ({ getParents: () => ({ hasNext: () => false }) }), getRootFolder: () => ({ removeFolder: () => {} }),
+      getFileById: () => ({ getParents: () => ({ hasNext: () => false }), getLastUpdated: () => new Date(ctx._dikemaskini || 1) }), getRootFolder: () => ({ removeFolder: () => {} }),
       Access: { ANYONE_WITH_LINK: 1 }, Permission: { VIEW: 1 }
     },
     HtmlService: { createTemplateFromFile: () => ({ evaluate: () => { const o = { setTitle: (t) => { o.title = t; return o; }, addMetaTag: () => o, setFaviconUrl: (u) => { if (!/\.(png|ico|jpe?g|gif)$/i.test(u)) throw new Error("The favicon icon image type is not supported."); o.favicon = u; return o; }, setXFrameOptionsMode: () => o }; return o; } }), XFrameOptionsMode: { ALLOWALL: 1 } },

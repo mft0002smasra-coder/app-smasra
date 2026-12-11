@@ -126,7 +126,7 @@ t("tarikh data lama: teks, tertukar, kosong", () => {
   assert.strictEqual(b.data.find((x) => x.perkara === "tertukar A").terima, "01/12/2026");
   // tertib menaik
   const iso = b.data.map((x) => x.terimaIso); assert.strictEqual(iso.join(), iso.slice().sort().join());
-  const r = g.baikiTarikh(A); assert(/\d+ tarikh/.test(r.mesej), r.mesej);
+  const r = g.baikiTarikh(A); assert(/dibaiki/.test(r.mesej), r.mesej);
   assert(/sudah betul/.test(g.baikiTarikh(A).mesej));
   s.data.splice(asas, 5);
 });
@@ -154,6 +154,29 @@ t("muatSemua + cache + kemas kini", () => {
   const d2 = JSON.parse(g.muatSemua(U)); assert.strictEqual(d2.surat.length, d1.surat.length + 1);
   const k = g.kemaskiniSurat(A, r.baris[0], { noSurat: "C1", tarikhPenerimaan: "2026-06-08", daripada: "y", perkara: "cache uji 2" }); assert.strictEqual(k.baris[2], "2026-06-08");
   g.padamSurat(A, r.baris[0]); assert.strictEqual(JSON.parse(g.muatSemua(U)).surat.length, d1.surat.length);
+});
+t("kod dengan/tanpa awalan sekolah, No. Surat hilang sifar, edit ikut asal", () => {
+  const s = g.SS.AKTIF.getSheetByName("SURAT"), asas = s.getLastRow();
+  s.getRange(asas + 1, 1, 2, 12).setValues([
+    [new Date(2026, 11, 1), 11226, new Date(2026, 11, 1), "R", "", "JPN", "awalan uji satu", "", "", "SMASRA.600-5/4/3", "", ""],
+    [new Date(2026, 11, 2), "021226", new Date(2026, 11, 2), "R", "", "JPN", "awalan uji dua", "", "", "smasra. 700-1/2", "", ""]
+  ]);
+  g._dikemaskini = 999; // Sheet diubah terus -> cache tidak sah
+  const d = JSON.parse(g.muatSemua(A)).surat;
+  const a = d.find((r) => r[6] === "awalan uji satu"), b = d.find((r) => r[6] === "awalan uji dua");
+  assert.strictEqual(a[9], "600-5/4/3"); assert.strictEqual(b[9], "700-1/2");
+  assert.strictEqual(a[1], g.maklumatAwam() && "011226");
+  assert(g.failMengikutFungsi(P, "600").some((f) => f.kod === "600-5/4/3"));
+  assert(g.suratMengikutKod(P, "600-5/4/3").some((x) => x.perkara === "awalan uji satu"));
+  assert.throws(() => g.simpanSurat(A, { noSurat: "011226", tarikhPenerimaan: "2026-12-03", daripada: "x", perkara: "y" }), /sudah wujud/);
+  // ID dalam pelayar tidak lagi wujud dalam Sheet (cth. data ditampal semula)
+  const k = g.kemaskiniSurat(A, "ID-LAMA-HILANG", { noSurat: "011226", tarikhPenerimaan: "2026-12-01", daripada: "JPN", perkara: "awalan uji satu", kodFail: "SMASRA.600-5/4/4" }, { no: "011226", perkara: "awalan uji satu" });
+  assert(k.ok); assert.strictEqual(k.baris[9], "600-5/4/4");
+  assert.throws(() => g.kemaskiniSurat(A, "TIADA", { noSurat: "1", tarikhPenerimaan: "2026-12-01", daripada: "x", perkara: "y" }, { no: "1", perkara: "tiada" }), /tidak dijumpai/);
+  const r = g.baikiTarikh(A); assert(/dibaiki/.test(r.mesej), r.mesej);
+  const rows = s.data.filter((x) => /awalan uji/.test(x[6]));
+  assert.strictEqual(rows[1][9], "700-1/2"); assert.strictEqual(rows[0][1], "011226");
+  s.data = s.data.filter((x) => !/awalan uji/.test(x[6]));
 });
 t("setSemulaKataLaluanAdmin", () => { g.setSemulaKataLaluanAdmin(); const k = g._log.pop().match(/: (\w+)$/)[1]; assert(g.login("ADMIN", k).ok); });
 console.log(`\n${lulus} lulus`);

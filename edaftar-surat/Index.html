@@ -283,8 +283,8 @@
             <div class="input-group input-group-sm mb-1"><input id="tt-folder" class="form-control" placeholder="https://drive.google.com/drive/folders/..."><button class="btn btn-utama" id="tt-folder-btn">Tetapkan</button></div>
             <div class="form-text mb-3">Surat yang dimuat naik selepas ini akan disimpan dalam folder ini. Akaun yang deploy sistem mesti ada akses Editor pada folder.</div>
             <label class="form-label">Semak tarikh surat</label>
-            <div class="mb-1"><button class="btn btn-sm btn-outline-secondary" id="tt-baiki">Baiki tarikh terima</button></div>
-            <div class="form-text mb-3">Untuk data lama: tukar tarikh yang disimpan sebagai teks, dan betulkan hari/bulan yang tertukar (cth. 01/12 dibaca 12 Jan).</div>
+            <div class="mb-1"><button class="btn btn-sm btn-outline-secondary" id="tt-baiki">Baiki data</button></div>
+            <div class="form-text mb-3">Untuk data lama atau data yang ditampal terus ke Sheet: betulkan tarikh (teks / hari-bulan tertukar), No. Surat yang hilang sifar hadapan (11226 &rarr; 011226), dan buang awalan sekolah pada kod fail (SMASRA.100-1/4/7 &rarr; 100-1/4/7).</div>
             <label class="form-label">Import daripada Google Sheet eDaftar lama</label>
             <div class="input-group input-group-sm"><input id="tt-import" class="form-control" placeholder="Pautan / ID Google Sheet lama"><button class="btn btn-outline-secondary" id="tt-import-btn">Import</button></div>
             <div class="form-text">Menyalin surat (tab Form Responses 1 atau DATA MASTER), koding dan nama staf. Rekod yang sama tidak diulang.</div>
@@ -342,15 +342,19 @@
 
   /* ---------- Data dalam pelayar (semua surat dimuat sekali) ---------- */
   var D = { surat: [], koding: [], henti: [], siap: null, indeks: null, seq: 0 };
+  /* Kod fail: buang awalan sekolah (cth. "SMASRA.") supaya kedua-dua bentuk diterima */
+  function kodN(v){ var t = String(v || "").trim(), m = t.match(/(\d{3}-\d+(?:\/\d+)*)/); return m ? m[1] : t.replace(/^[A-Za-z][A-Za-z0-9()&\-]*\.\s*/, ""); }
+  function kataN(v){ return String(v || "").trim().replace(/^[A-Za-z][A-Za-z0-9()&\-]*\.\s*(?=\d)/, ""); }
   function tkhP(iso){ return iso ? iso.slice(8,10) + "/" + iso.slice(5,7) + "/" + iso.slice(0,4) : ""; }
   function jadiObj(r){
     var o = { id:r[0], no:r[1], terimaIso:r[2], terima:tkhP(r[2]), rujukan:r[3], tsuratIso:r[4], tsurat:tkhP(r[4]), daripada:r[5], perkara:r[6], dirujuk:r[7], url: r[8].charAt(0) === "~" ? "https://drive.google.com/file/d/" + r[8].slice(1) + "/view" : r[8], kod:r[9], _i: D.seq++ };
-    o._t = [o.no, o.terima, o.rujukan, o.tsurat, o.daripada, o.perkara, o.dirujuk, o.kod].join(" ").toLowerCase();
+    o.kod = kodN(o.kod);
+    o._t = [o.no, o.terima, o.rujukan, o.tsurat, o.daripada, o.perkara, o.dirujuk, o.kod, o.kod ? noFail(o.kod) : ""].join(" ").toLowerCase();
     return o;
   }
-  function muatData(papar){
+  function muatData(papar, paksa){
     if (papar !== false) muat(true, "Memuat data surat...");
-    D.siap = api("muatSemua", S.token).then(function(js){
+    D.siap = api("muatSemua", S.token, !!paksa).then(function(js){
       var d = JSON.parse(js); D.seq = 0;
       D.surat = d.surat.map(jadiObj); D.koding = d.koding; D.henti = d.henti || []; D.indeks = null;
       if (d.staf) isiStaf(d.staf);
@@ -373,7 +377,7 @@
     D.indeks = null; selepasData();
   }
   function buang(id){ D.surat = D.surat.filter(function(x){ return x.id !== id; }); D.indeks = null; selepasData(); }
-  $("btn-segar").onclick = function(){ muatData(); };
+  $("btn-segar").onclick = function(){ muatData(true, true); };
 
   function senaraiTahunL(){
     var set = {}; D.surat.forEach(function(x){ if (x.terimaIso) set[x.terimaIso.slice(0,4)] = 1; });
@@ -382,6 +386,7 @@
   }
   function tapis(tahun, bulan, kata){
     var kw = String(kata || "").toLowerCase().trim();
+    if (/^[a-z][a-z0-9()&\-]*\.\s*\d{3}-/.test(kw)) kw = kataN(kw).toLowerCase();
     return D.surat.filter(function(x){
       if (tahun && tahun !== "SEMUA" && x.terimaIso.slice(0,4) !== String(tahun)) return false;
       if (bulan && bulan !== "SEMUA" && x.terimaIso.slice(5,7) !== bulan) return false;
@@ -395,7 +400,7 @@
   }
   function kodBaris(x){ var k = 0; for (var j = 0; j < 4; j++) if (/^\d+(-[\d\/]+)?$/.test(x[j])) k = j; return { fungsi:x[0], kod:x[k], teks:x[k+1] || "" }; }
   function cariKodingL(kata){
-    var kw = String(kata || "").toLowerCase().trim();
+    var kw = kataN(kata).toLowerCase();
     return (kw ? D.koding.filter(function(x){ return x.join(" ").toLowerCase().indexOf(kw) !== -1; }) : D.koding).slice(0, 400).map(kodBaris);
   }
   function teksKodL(kod){ for (var i = 0; i < D.koding.length; i++) for (var j = 0; j < 4; j++) if (D.koding[i][j] === kod) return D.koding[i][j+1] || ""; return ""; }
@@ -547,6 +552,7 @@
   $("df-perkara").addEventListener("input", jadualCadangan);
   $("df-dari").addEventListener("change", jadualCadangan);
   $("df-kod").addEventListener("input", function(){ tandaAuto(false); paparTeksKod(); paparCadangan(); });
+  $("df-kod").addEventListener("change", function(){ var k = kodN(this.value); if (k !== this.value) this.value = k; if (!kodTeks[k]) kodTeks[k] = teksKodL(k); paparTeksKod(); });
   $("df-cadangan").onclick = function(ev){
     var c = ev.target.closest("[data-cad]"); if (!c) return;
     $("df-kod").value = c.dataset.cad; tandaAuto(false); paparTeksKod(); paparCadangan();
@@ -561,9 +567,9 @@
     ev.preventDefault(); muat(true);
     bacaFail($("df-fail")).then(function(fail){
       var o = { noSurat:$("df-no").value, tarikhPenerimaan:$("df-terima").value, tarikhSurat:$("df-tsurat").value, noRujukan:$("df-ruj").value,
-        daripada:$("df-dari").value, perkara:$("df-perkara").value, dirujukKepada:$("df-rujuk").value, kodFail:$("df-kod").value, pautan:$("df-pautan").value, fail:fail };
+        daripada:$("df-dari").value, perkara:$("df-perkara").value, dirujukKepada:$("df-rujuk").value, kodFail:kodN($("df-kod").value), pautan:$("df-pautan").value, fail:fail };
       var id = $("df-id").value;
-      return id ? apiSesi("kemaskiniSurat", id, o) : apiSesi("simpanSurat", o);
+      return id ? apiSesi("kemaskiniSurat", id, o, S.asal || null) : apiSesi("simpanSurat", o);
     }).then(function(r){
       muat(false); toast(r.mesej);
       if (r.baris) letak(r.baris, r.idLama);
@@ -607,17 +613,17 @@
   $("bk-isi").onclick = function(ev){
     var e = ev.target.closest("[data-edit]"), p = ev.target.closest("[data-padam]");
     if (e) {
-      var x = S.buku[+e.dataset.edit];
+      var x = S.buku[+e.dataset.edit]; S.asal = { no: x.no, perkara: x.perkara };
       $("df-id").value = x.id; $("df-no").value = x.no; $("df-terima").value = x.terimaIso; $("df-tsurat").value = x.tsuratIso; $("df-ruj").value = x.rujukan;
       $("df-dari").value = x.daripada; $("df-perkara").value = x.perkara; $("df-rujuk").value = x.dirujuk; $("df-kod").value = x.kod; $("df-pautan").value = x.url; $("df-fail").value = "";
-      cadSemasa = []; tandaAuto(!x.kod); paparTeksKod(); paparCadangan();
+      cadSemasa = []; if (x.kod && !kodTeks[x.kod]) kodTeks[x.kod] = teksKodL(x.kod); tandaAuto(!x.kod); paparTeksKod(); paparCadangan();
       $("df-tajuk").textContent = "Kemas Kini Surat " + x.no; $("df-btn").textContent = "SIMPAN PERUBAHAN";
       bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#t-daftar"]')).show();
     }
     if (p) {
       var y = S.buku[+p.dataset.padam];
       sahkan("Padam rekod " + y.no + "?", y.perkara, function(){
-        muat(true); apiSesi("padamSurat", y.id).then(function(r){ muat(false); toast(r.mesej); buang(y.id); paparBuku(); }).catch(salah);
+        muat(true); apiSesi("padamSurat", y.id, { no: y.no, perkara: y.perkara }).then(function(r){ muat(false); toast(r.mesej); buang(y.id); paparBuku(); }).catch(salah);
       });
     }
   };
@@ -716,8 +722,8 @@
     r.readAsDataURL(f);
   };
   $("tt-baiki").onclick = function(){
-    sahkan("Baiki tarikh terima?", "Sistem akan membetulkan tarikh terima yang tersimpan sebagai teks atau hari/bulan tertukar, berdasarkan tarikh daftar dan No. Surat.", function(){
-      muat(true); apiSesi("baikiTarikh").then(function(r){ muat(false); toast(r.mesej); muatData(); }).catch(salah);
+    sahkan("Baiki data surat?", "Sistem akan membetulkan tarikh, No. Surat dan kod fail dalam Sheet.", function(){
+      muat(true, "Membaiki data..."); apiSesi("baikiTarikh").then(function(r){ muat(false); toast(r.mesej); muatData(true, true); }).catch(salah);
     });
   };
   $("tt-folder-btn").onclick = function(){

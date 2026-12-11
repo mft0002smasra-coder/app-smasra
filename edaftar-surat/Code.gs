@@ -17,7 +17,7 @@
  */
 
 /* ========================= Pemalar ========================= */
-var VERSI = "2.4";
+var VERSI = "2.5";
 var TAB = { SURAT: "SURAT", KODING: "KODING", STAF: "STAF", TETAPAN: "TETAPAN", LOG: "LOG" };
 var HEAD_SURAT = ["TARIKH DAFTAR", "NO. SURAT", "TARIKH TERIMA", "NO. RUJUKAN", "TARIKH SURAT", "DARIPADA", "PERKARA", "DIRUJUK KEPADA", "PAUTAN FAIL", "KOD FAIL", "DIDAFTAR OLEH", "ID"];
 var C = { LOG: 0, NO: 1, TERIMA: 2, RUJ: 3, TSURAT: 4, DARI: 5, PERKARA: 6, RUJUK: 7, URL: 8, KOD: 9, OLEH: 10, ID: 11 };
@@ -210,6 +210,18 @@ function login(peranan, kata) {
 function keluar(token) { try { CacheService.getScriptCache().remove("TOK_" + token); } catch (e) {} return getScriptUrl(); }
 
 /* ========================= Data surat ========================= */
+/** Kod fail tanpa awalan sekolah: "SMASRA.100-1/4/7", "smasra. 100-1/4/7" dan "100-1/4/7" semuanya -> "100-1/4/7". */
+function kod_(v) {
+  var t = String(v == null ? "" : v).trim(); if (!t) return "";
+  var m = t.match(/(\d{3}-\d+(?:\/\d+)*)/);
+  return m ? m[1] : t.replace(/^[A-Za-z][A-Za-z0-9()&\-]*\.\s*/, "");
+}
+/** No. Surat sebagai teks; nombor 5 digit (sifar hadapan hilang, cth. 11226) dipulihkan kepada 011226 bagi format BBMMYY. */
+function noSurat_(v) {
+  var t = String(v == null ? "" : v).trim();
+  if (/^\d{5}$/.test(t) && tetapan_().FORMAT_NO_SURAT === "BBMMYY") t = "0" + t;
+  return t;
+}
 function isTarikh_(v) { return Object.prototype.toString.call(v) === "[object Date]"; }
 function zon_() { return tetapan_().ZON_MASA || "Asia/Kuala_Lumpur"; }
 /** Tarikh tanpa masa yang tersimpan sebagai lewat malam (cth. 20:00 hari sebelumnya akibat penukaran zon masa) dibundarkan ke hari berikutnya. */
@@ -245,8 +257,8 @@ function semuaSurat_() {
 }
 function paparSurat_(x) {
   var r = x.r;
-  return { id: String(r[C.ID] || ("B" + x.baris)), no: String(r[C.NO]), terima: tkh_(tarikhBetul_(r)), terimaIso: isoTkh_(tarikhBetul_(r)), rujukan: String(r[C.RUJ]), tsurat: tkh_(r[C.TSURAT]), tsuratIso: isoTkh_(r[C.TSURAT]),
-    daripada: String(r[C.DARI]), perkara: String(r[C.PERKARA]), dirujuk: String(r[C.RUJUK]), url: /^https?:\/\//.test(String(r[C.URL])) ? String(r[C.URL]) : "", kod: String(r[C.KOD] || ""), oleh: String(r[C.OLEH] || "") };
+  return { id: String(r[C.ID] || ("B" + x.baris)), no: noSurat_(r[C.NO]), terima: tkh_(tarikhBetul_(r)), terimaIso: isoTkh_(tarikhBetul_(r)), rujukan: String(r[C.RUJ]), tsurat: tkh_(r[C.TSURAT]), tsuratIso: isoTkh_(r[C.TSURAT]),
+    daripada: String(r[C.DARI]), perkara: String(r[C.PERKARA]), dirujuk: String(r[C.RUJUK]), url: /^https?:\/\//.test(String(r[C.URL])) ? String(r[C.URL]) : "", kod: kod_(r[C.KOD]), oleh: String(r[C.OLEH] || "") };
 }
 /**
  * Tarikh terima yang sebenar bagi satu baris. Membaiki masalah biasa data lama:
@@ -337,8 +349,8 @@ function iso_(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).sli
 /** Satu baris dalam bentuk ringkas untuk pelayar: [id, no, terimaIso, rujukan, tsuratIso, daripada, perkara, dirujuk, url, kod] */
 function barisRingkas_(x) {
   var r = x.r, d = tarikhBetul_(r), ts = calonTarikh_(r[C.TSURAT])[0], u = String(r[C.URL]);
-  return [String(r[C.ID] || ("B" + x.baris)), String(r[C.NO]), d ? iso_(d) : "", String(r[C.RUJ]), ts ? iso_(ts) : "", String(r[C.DARI]),
-    String(r[C.PERKARA]), String(r[C.RUJUK]), pautanRingkas_(u), String(r[C.KOD] || "").trim()];
+  return [String(r[C.ID] || ("B" + x.baris)), noSurat_(r[C.NO]), d ? iso_(d) : "", String(r[C.RUJ]), ts ? iso_(ts) : "", String(r[C.DARI]),
+    String(r[C.PERKARA]), String(r[C.RUJUK]), pautanRingkas_(u), kod_(r[C.KOD])];
 }
 /** Pautan Drive diringkaskan kepada "~ID" untuk kurangkan saiz data (pelayar bina semula). */
 function pautanRingkas_(u) {
@@ -355,8 +367,11 @@ function pastikanId_() {
   for (var i = 0; i < v.length; i++) if (!v[i][0] && String(isi[i][0]) !== "") { v[i][0] = Utilities.getUuid(); ubah = true; }
   if (ubah) rg.setValues(v);
 }
-function dataJson_() {
-  var c = CacheService.getScriptCache(), n = +(c.get("DATA_N") || 0);
+/** Cap masa kemas kini terakhir fail Sheet (supaya perubahan terus dalam Sheet dikesan). */
+function capSheet_() { try { return String(DriveApp.getFileById(ss_().getId()).getLastUpdated().getTime()); } catch (e) { return ""; } }
+function dataJson_(paksa) {
+  var c = CacheService.getScriptCache(), n = +(c.get("DATA_N") || 0), cap = capSheet_();
+  if (paksa || (cap && c.get("DATA_CAP") !== cap)) n = 0;
   if (n) {
     var keys = []; for (var i = 0; i < n; i++) keys.push("DATA_" + i);
     var m = c.getAll(keys);
@@ -366,13 +381,13 @@ function dataJson_() {
   var json = JSON.stringify(semuaSurat_().map(barisRingkas_));
   var SAIZ = 45000, o = {}, bil = Math.ceil(json.length / SAIZ);
   for (var j = 0; j < bil; j++) o["DATA_" + j] = json.substr(j * SAIZ, SAIZ);
-  try { c.putAll(o, 21600); c.put("DATA_N", String(bil), 21600); } catch (e) {}
+  try { c.putAll(o, 21600); c.put("DATA_N", String(bil), 21600); c.put("DATA_CAP", capSheet_(), 21600); } catch (e) {}
   return json;
 }
 /** Satu panggilan: semua surat + koding untuk ditapis terus dalam pelayar. */
-function muatSemua(token) {
+function muatSemua(token, paksa) {
   var peranan = sesi_(token, "USER");
-  var out = '{"surat":' + dataJson_() + ',"koding":' + JSON.stringify(koding_()) + ',"henti":' + JSON.stringify(HENTI);
+  var out = '{"surat":' + dataJson_(!!paksa) + ',"koding":' + JSON.stringify(koding_()) + ',"henti":' + JSON.stringify(HENTI);
   if (peranan === "ADMIN") out += ',"staf":' + JSON.stringify(staf_()) + ',"hariIni":"' + Utilities.formatDate(new Date(), zon_(), "yyyy-MM-dd") + '"';
   return out + "}";
 }
@@ -409,13 +424,13 @@ function senaraiFungsi(token) {
 function failMengikutFungsi(token, fungsi) {
   sesi_(token, "PENTADBIR");
   var d = koding_(), set = {};
-  semuaSurat_().forEach(function (x) { var k = String(x.r[C.KOD] || "").trim(); if (k && k.split("-")[0] === String(fungsi)) set[k] = 1; });
+  semuaSurat_().forEach(function (x) { var k = kod_(x.r[C.KOD]); if (k && k.split("-")[0] === String(fungsi)) set[k] = 1; });
   return Object.keys(set).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); }).map(function (k) { return { kod: k, teks: teksKod_(k, d) }; });
 }
 function suratMengikutKod(token, kod) {
   sesi_(token, "PENTADBIR");
   var n = 0;
-  return semuaSurat_().filter(function (x) { return String(x.r[C.KOD] || "").trim() === String(kod); }).map(function (x) {
+  return semuaSurat_().filter(function (x) { return kod_(x.r[C.KOD]) === String(kod); }).map(function (x) {
     var p = paparSurat_(x); p.bil = ("00" + (++n)).slice(-3); return p;
   });
 }
@@ -441,7 +456,7 @@ function cadangKod_(perkara, daripada, rujukan) {
   if (!q.length) return [];
   var docs = [], df = {}, kd = koding_();
   semuaSurat_().forEach(function (x, i) {
-    var k = String(x.r[C.KOD] || "").trim(); if (!kodSah_(k)) return;
+    var k = kod_(x.r[C.KOD]); if (!kodSah_(k)) return;
     docs.push({ k: k, t: token_(x.r[C.PERKARA] + " " + x.r[C.DARI]), w: 1, i: i });
   });
   var nSej = docs.length;
@@ -477,7 +492,7 @@ function cadanganNoSurat_() {
   if (tetapan_().FORMAT_NO_SURAT !== "BBMMYY") return "";
   var akhir = Utilities.formatDate(new Date(), zon_(), "MMyy"), maks = 0;
   semuaSurat_().forEach(function (x) {
-    var m = String(x.r[C.NO]).trim().match(/^(\d{1,4})(\d{4})$/);
+    var m = noSurat_(x.r[C.NO]).match(/^(\d{1,4})(\d{4})$/);
     if (m && m[2] === akhir) maks = Math.max(maks, +m[1]);
   });
   return ("0" + (maks + 1)).slice(-2) + akhir;
@@ -504,45 +519,53 @@ function simpanSurat(token, o) {
   sahSurat_(o);
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var no = String(o.noSurat).trim();
-    if (semuaSurat_().some(function (x) { return String(x.r[C.NO]).trim() === no; })) throw new Error("No. Surat " + no + " sudah wujud. Semak semula.");
+    var no = noSurat_(o.noSurat);
+    if (semuaSurat_().some(function (x) { return noSurat_(x.r[C.NO]) === noSurat_(no); })) throw new Error("No. Surat " + no + " sudah wujud. Semak semula.");
     var url = simpanFail_(o.fail, no) || String(o.pautan || "").trim();
     var s = sh_(TAB.SURAT);
-    var row = [new Date(), no, keTarikh_(o.tarikhPenerimaan), String(o.noRujukan || ""), keTarikh_(o.tarikhSurat), String(o.daripada), String(o.perkara), String(o.dirujukKepada || ""), url || "Tiada Fail", String(o.kodFail || "").trim(), peranan, Utilities.getUuid()];
+    var row = [new Date(), no, keTarikh_(o.tarikhPenerimaan), String(o.noRujukan || ""), keTarikh_(o.tarikhSurat), String(o.daripada), String(o.perkara), String(o.dirujukKepada || ""), url || "Tiada Fail", kod_(o.kodFail), peranan, Utilities.getUuid()];
     var baru = s.getLastRow() + 1;
+    s.getRange(baru, C.NO + 1).setNumberFormat("@");
     s.getRange(baru, 1, 1, row.length).setValues([row]);
     hapusCacheData_();
     log_(peranan, "Daftar surat", no);
     return { ok: true, mesej: "Surat " + no + " berjaya didaftarkan.", cadanganNo: cadanganNoSurat_(), baris: barisRingkas_({ baris: baru, r: row }) };
   } finally { lock.releaseLock(); }
 }
-function cariBaris_(id) {
-  var s = sh_(TAB.SURAT), all = semuaSurat_();
-  for (var i = 0; i < all.length; i++) if (String(all[i].r[C.ID]) === String(id) || "B" + all[i].baris === String(id)) return { s: s, x: all[i] };
-  throw new Error("Rekod tidak dijumpai. Muat semula senarai.");
+function cariBaris_(id, asal) {
+  var s = sh_(TAB.SURAT), all = semuaSurat_(), i;
+  for (i = 0; i < all.length; i++) if (String(all[i].r[C.ID]) === String(id) || "B" + all[i].baris === String(id)) return { s: s, x: all[i] };
+  // ID tidak sepadan (cth. data Sheet diubah terus): cari ikut No. Surat + Perkara asal
+  if (asal && (asal.no || asal.perkara)) {
+    var no = noSurat_(asal.no), pk = String(asal.perkara || "").trim(), jumpa = [];
+    for (i = 0; i < all.length; i++) if (noSurat_(all[i].r[C.NO]) === no && String(all[i].r[C.PERKARA]).trim() === pk) jumpa.push(all[i]);
+    if (jumpa.length === 1) return { s: s, x: jumpa[0] };
+  }
+  throw new Error("Rekod tidak dijumpai dalam Sheet. Tekan butang muat semula (atas kanan) dan cuba lagi.");
 }
-function kemaskiniSurat(token, id, o) {
+function kemaskiniSurat(token, id, o, asal) {
   var peranan = sesi_(token, "ADMIN");
   sahSurat_(o);
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var f = cariBaris_(id), r = f.x.r.slice();
+    var f = cariBaris_(id, asal), r = f.x.r.slice();
     var url = simpanFail_(o.fail, o.noSurat);
-    r[C.NO] = String(o.noSurat).trim(); r[C.TERIMA] = keTarikh_(o.tarikhPenerimaan); r[C.RUJ] = String(o.noRujukan || ""); r[C.TSURAT] = keTarikh_(o.tarikhSurat);
-    r[C.DARI] = String(o.daripada); r[C.PERKARA] = String(o.perkara); r[C.RUJUK] = String(o.dirujukKepada || ""); r[C.KOD] = String(o.kodFail || "").trim();
+    r[C.NO] = noSurat_(o.noSurat); r[C.TERIMA] = keTarikh_(o.tarikhPenerimaan); r[C.RUJ] = String(o.noRujukan || ""); r[C.TSURAT] = keTarikh_(o.tarikhSurat);
+    r[C.DARI] = String(o.daripada); r[C.PERKARA] = String(o.perkara); r[C.RUJUK] = String(o.dirujukKepada || ""); r[C.KOD] = kod_(o.kodFail);
     if (url) r[C.URL] = url; else if (o.pautan !== undefined && String(o.pautan).trim()) r[C.URL] = String(o.pautan).trim();
     if (!r[C.ID]) r[C.ID] = Utilities.getUuid();
+    f.s.getRange(f.x.baris, C.NO + 1).setNumberFormat("@");
     f.s.getRange(f.x.baris, 1, 1, HEAD_SURAT.length).setValues([r]);
     hapusCacheData_();
     log_(peranan, "Kemas kini surat", r[C.NO]);
     return { ok: true, mesej: "Rekod " + r[C.NO] + " dikemas kini.", idLama: String(id), baris: barisRingkas_({ baris: f.x.baris, r: r }) };
   } finally { lock.releaseLock(); }
 }
-function padamSurat(token, id) {
+function padamSurat(token, id, asal) {
   var peranan = sesi_(token, "ADMIN");
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var f = cariBaris_(id);
+    var f = cariBaris_(id, asal);
     log_(peranan, "Padam surat", f.x.r[C.NO] + " | " + f.x.r[C.PERKARA]);
     f.s.deleteRow(f.x.baris);
     hapusCacheData_();
@@ -634,7 +657,7 @@ function importSheetLama(token, idAtauUrl) {
   var lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
     var hasil = [];
-    var ada = {}; semuaSurat_().forEach(function (x) { ada[String(x.r[C.NO]).trim() + "|" + String(x.r[C.RUJ]).trim()] = 1; });
+    var ada = {}; semuaSurat_().forEach(function (x) { ada[noSurat_(x.r[C.NO]) + "|" + String(x.r[C.RUJ]).trim()] = 1; });
     var src = lamaSs.getSheetByName("Form Responses 1") || lamaSs.getSheetByName("DATA MASTER") || lamaSs.getSheetByName("SURAT");
     if (src && src.getLastRow() > 1) {
       var v = src.getDataRange().getValues(), head = v[0].map(function (h) { return String(h).toUpperCase().trim(); });
@@ -648,7 +671,7 @@ function importSheetLama(token, idAtauUrl) {
         ada[no + "|" + String(g(C.RUJ)).trim()] = 1;
         var log = off < 0 ? g(C.TERIMA) : g(C.LOG);
         var tt = tarikhBetul_([log, no, g(C.TERIMA)]);
-        baru.push([log || tt || "", no, tt || g(C.TERIMA), String(g(C.RUJ)), g(C.TSURAT), String(g(C.DARI)), perkara, String(g(C.RUJUK)), String(g(C.URL)), String(g(C.KOD) || "").trim(), "IMPORT", Utilities.getUuid()]);
+        baru.push([log || tt || "", no, tt || g(C.TERIMA), String(g(C.RUJ)), g(C.TSURAT), String(g(C.DARI)), perkara, String(g(C.RUJUK)), String(g(C.URL)), kod_(g(C.KOD)), "IMPORT", Utilities.getUuid()]);
       }
       if (baru.length) { var s = sh_(TAB.SURAT); s.getRange(s.getLastRow() + 1, 1, baru.length, HEAD_SURAT.length).setValues(baru); }
       hasil.push(baru.length + " surat diimport daripada tab \"" + src.getName() + "\"");
@@ -689,11 +712,20 @@ function baikiTarikh(token) {
         var x = all[i][c];
         if (isTarikh_(x) && !isNaN(x.getTime()) && +Utilities.formatDate(x, z, "H") >= 18) { v[i][c] = hari(bulatHari_(x)); ubah = true; }
       });
+      var noB = noSurat_(all[i][C.NO]);
+      if (typeof all[i][C.NO] === "number" || noB !== String(all[i][C.NO])) { v[i][C.NO] = noB; ubah = true; }
       if (ubah) bil++;
     }
-    if (bil) { rg.setValues(v); hapusCacheData_(); }
+    if (bil) { s.getRange("B:B").setNumberFormat("@"); rg.setValues(v); }
+    // Kod fail tanpa awalan sekolah, dan ID tetap
+    var rk = s.getRange(2, C.KOD + 1, n - 1, 1), vk = rk.getValues(), bk = 0;
+    for (var k = 0; k < vk.length; k++) { var kb = kod_(vk[k][0]); if (kb !== String(vk[k][0])) { vk[k][0] = kb; bk++; } }
+    if (bk) rk.setValues(vk);
+    pastikanId_();
+    hapusCacheData_();
+    bil += bk;
     log_(peranan, "Baiki tarikh", bil + " rekod");
-    return { ok: true, mesej: bil ? bil + " tarikh terima dibaiki." : "Semua tarikh terima sudah betul." };
+    return { ok: true, mesej: bil ? bil + " data dibaiki (tarikh, No. Surat, kod fail)." : "Semua data sudah betul." };
   } finally { lock.releaseLock(); }
 }
 
