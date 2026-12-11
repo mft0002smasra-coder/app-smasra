@@ -140,5 +140,9 @@ t("tarikh lewat malam (xlsx v2.0) dibundarkan", () => {
   assert(/sudah betul/.test(g.baikiTarikh(A).mesej));
   s.data.splice(asas, 1);
 });
+t("doGet dengan logo Drive tidak ralat", () => {
+  const o = g.doGet(); assert(/lh3\.googleusercontent\.com\/d\/.+#\.png$/.test(o.favicon), o.favicon);
+  g.simpanTetapan(A, { LOGO_URL: "https://contoh.my/logo.png" }); assert.strictEqual(g.doGet().favicon, "https://contoh.my/logo.png");
+});
 t("setSemulaKataLaluanAdmin", () => { g.setSemulaKataLaluanAdmin(); const k = g._log.pop().match(/: (\w+)$/)[1]; assert(g.login("ADMIN", k).ok); });
 console.log(`\n${lulus} lulus`);

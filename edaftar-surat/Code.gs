@@ -17,7 +17,7 @@
  */
 
 /* ========================= Pemalar ========================= */
-var VERSI = "2.3";
+var VERSI = "2.3.1";
 var TAB = { SURAT: "SURAT", KODING: "KODING", STAF: "STAF", TETAPAN: "TETAPAN", LOG: "LOG" };
 var HEAD_SURAT = ["TARIKH DAFTAR", "NO. SURAT", "TARIKH TERIMA", "NO. RUJUKAN", "TARIKH SURAT", "DARIPADA", "PERKARA", "DIRUJUK KEPADA", "PAUTAN FAIL", "KOD FAIL", "DIDAFTAR OLEH", "ID"];
 var C = { LOG: 0, NO: 1, TERIMA: 2, RUJ: 3, TSURAT: 4, DARI: 5, PERKARA: 6, RUJUK: 7, URL: 8, KOD: 9, OLEH: 10, ID: 11 };
@@ -172,11 +172,17 @@ function log_(peranan, tindakan, butiran) {
 /* ========================= Web App ========================= */
 function doGet() {
   var t = tetapan_();
-  return HtmlService.createTemplateFromFile("Index").evaluate()
+  var out = HtmlService.createTemplateFromFile("Index").evaluate()
     .setTitle("eDaftar Surat " + (t.SINGKATAN || ""))
     .addMetaTag("viewport", "width=device-width, initial-scale=1")
-    .setFaviconUrl(t.LOGO_URL && /^https:\/\//.test(t.LOGO_URL) ? t.LOGO_URL : "https://ssl.gstatic.com/docs/script/images/favicon.ico")
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  // Apps Script hanya terima favicon yang pautannya berakhir dengan .png/.ico/.jpg/.gif.
+  // Pautan logo Drive (lh3.googleusercontent.com/d/ID) tiada sambungan, jadi tambah "#.png".
+  var lalai = "https://ssl.gstatic.com/docs/script/images/favicon.ico";
+  var logo = /^https:\/\//.test(t.LOGO_URL || "") ? String(t.LOGO_URL) : "";
+  if (logo && !/\.(png|ico|jpe?g|gif)(\?.*)?$/i.test(logo)) logo = logo.replace(/#.*$/, "") + "#.png";
+  try { out.setFaviconUrl(logo || lalai); } catch (e) { try { out.setFaviconUrl(lalai); } catch (e2) {} }
+  return out;
 }
 function getScriptUrl() { return ScriptApp.getService().getUrl(); }
 

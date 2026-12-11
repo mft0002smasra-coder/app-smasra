@@ -95,7 +95,7 @@ Untuk guna folder sendiri, buka **TETAPAN → Folder simpanan fail surat**, tamp
 
 ```
 cd ujian && npm i bootstrap@5.3.3 bootstrap-icons@1.11.3 playwright
-node unit.js   # 23 ujian fungsi pelayan
+node unit.js   # 24 ujian fungsi pelayan
 node ui.js     # ujian paparan (desktop + telefon)
 ```
 

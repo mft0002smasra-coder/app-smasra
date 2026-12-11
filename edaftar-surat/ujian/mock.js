@@ -59,7 +59,7 @@ function buat() {
       getFileById: () => ({ getParents: () => ({ hasNext: () => false }) }), getRootFolder: () => ({ removeFolder: () => {} }),
       Access: { ANYONE_WITH_LINK: 1 }, Permission: { VIEW: 1 }
     },
-    HtmlService: { createTemplateFromFile: () => ({ evaluate: () => { const o = { setTitle: (t) => { o.title = t; return o; }, addMetaTag: () => o, setFaviconUrl: () => o, setXFrameOptionsMode: () => o }; return o; } }), XFrameOptionsMode: { ALLOWALL: 1 } },
+    HtmlService: { createTemplateFromFile: () => ({ evaluate: () => { const o = { setTitle: (t) => { o.title = t; return o; }, addMetaTag: () => o, setFaviconUrl: (u) => { if (!/\.(png|ico|jpe?g|gif)$/i.test(u)) throw new Error("The favicon icon image type is not supported."); o.favicon = u; return o; }, setXFrameOptionsMode: () => o }; return o; } }), XFrameOptionsMode: { ALLOWALL: 1 } },
     ScriptApp: { getService: () => ({ getUrl: () => "https://script/exec" }) },
     Logger: { log: (m) => ctx._log.push(m) }, _log: []
   };
