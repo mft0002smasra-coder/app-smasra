@@ -280,6 +280,9 @@
             <div class="small mb-1">Semasa: <a id="tt-folder-pautan" href="#" target="_blank" rel="noopener"></a></div>
             <div class="input-group input-group-sm mb-1"><input id="tt-folder" class="form-control" placeholder="https://drive.google.com/drive/folders/..."><button class="btn btn-utama" id="tt-folder-btn">Tetapkan</button></div>
             <div class="form-text mb-3">Surat yang dimuat naik selepas ini akan disimpan dalam folder ini. Akaun yang deploy sistem mesti ada akses Editor pada folder.</div>
+            <label class="form-label">Semak tarikh surat</label>
+            <div class="mb-1"><button class="btn btn-sm btn-outline-secondary" id="tt-baiki">Baiki tarikh terima</button></div>
+            <div class="form-text mb-3">Untuk data lama: tukar tarikh yang disimpan sebagai teks, dan betulkan hari/bulan yang tertukar (cth. 01/12 dibaca 12 Jan).</div>
             <label class="form-label">Import daripada Google Sheet eDaftar lama</label>
             <div class="input-group input-group-sm"><input id="tt-import" class="form-control" placeholder="Pautan / ID Google Sheet lama"><button class="btn btn-outline-secondary" id="tt-import-btn">Import</button></div>
             <div class="form-text">Menyalin surat (tab Form Responses 1 atau DATA MASTER), koding dan nama staf. Rekod yang sama tidak diulang.</div>
@@ -498,7 +501,7 @@
     apiSesi("cariSurat", $("bk-tahun").value, $("bk-bulan").value, $("bk-kata").value, "BUKU").then(function(r){
       muat(false); S.buku = r.data;
       var b = $("bk-bulan").value; $("bk-label").textContent = (b==="SEMUA" ? "" : BULAN[+b-1].toUpperCase()+" ") + $("bk-tahun").value;
-      $("bk-info").textContent = r.jumlah + " rekod" + (r.terhad ? " (dipaparkan 1500 terkini)" : "");
+      $("bk-info").textContent = r.jumlah + " rekod" + (r.terhad ? " (dipaparkan 5000 pertama)" : "");
       var adm = S.peranan === "ADMIN";
       $("bk-isi").innerHTML = r.data.length ? r.data.map(function(x,i){
         return '<tr>'+sel(x)+(adm ? '<td class="no-print text-nowrap"><button class="btn btn-sm btn-outline-secondary py-0" data-edit="'+i+'"><i class="bi bi-pencil"></i></button> <button class="btn btn-sm btn-outline-danger py-0" data-padam="'+i+'"><i class="bi bi-trash"></i></button></td>' : '<td class="kol-admin" style="display:none"></td>')+'</tr>';
@@ -619,6 +622,11 @@
       }).catch(salah);
     };
     r.readAsDataURL(f);
+  };
+  $("tt-baiki").onclick = function(){
+    sahkan("Baiki tarikh terima?", "Sistem akan membetulkan tarikh terima yang tersimpan sebagai teks atau hari/bulan tertukar, berdasarkan tarikh daftar dan No. Surat.", function(){
+      muat(true); apiSesi("baikiTarikh").then(function(r){ muat(false); toast(r.mesej); }).catch(salah);
+    });
   };
   $("tt-folder-btn").onclick = function(){
     var v = $("tt-folder").value.trim(); if (!v) { toast("Tampal pautan folder Google Drive dahulu.","warning"); return; }

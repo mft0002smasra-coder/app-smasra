@@ -46,7 +46,7 @@ function buat() {
     CacheService: { getScriptCache: () => ({ get: (k) => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = v; }, remove: (k) => { delete cache[k]; } }) },
     LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
     Utilities: {
-      formatDate: (d, tz, f) => { const p = (n) => String(n).padStart(2, "0"); const s = { yyyy: d.getFullYear(), yy: p(d.getFullYear() % 100), MM: p(d.getMonth() + 1), dd: p(d.getDate()), HH: p(d.getHours()), mm: p(d.getMinutes()) }; return f.replace(/yyyy|yy|MM|dd|HH|mm/g, (k) => s[k]); },
+      formatDate: (d, tz, f) => { const p = (n) => String(n).padStart(2, "0"); const s = { yyyy: d.getFullYear(), yy: p(d.getFullYear() % 100), MM: p(d.getMonth() + 1), dd: p(d.getDate()), HH: p(d.getHours()), H: String(d.getHours()), mm: p(d.getMinutes()) }; return f.replace(/yyyy|yy|MM|dd|HH|H|mm/g, (k) => s[k]); },
       getUuid: () => crypto.randomUUID(),
       computeDigest: (alg, v) => bytes(crypto.createHash("sha256").update(typeof v === "string" ? Buffer.from(v, "utf8") : Buffer.from(v.map((x) => x & 255))).digest()),
       base64Encode: (b) => Buffer.from(b.map((x) => x & 255)).toString("base64"),

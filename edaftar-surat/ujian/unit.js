@@ -108,5 +108,37 @@ t("cadangKod daripada sejarah", () => {
   assert.strictEqual(g.cadangKod(A, "dan yang", "").length, 0);
   assert.throws(() => g.cadangKod(U, "x"), /kebenaran/);
 });
+t("tarikh data lama: teks, tertukar, kosong", () => {
+  const s = g.SS.AKTIF.getSheetByName("SURAT");
+  const D = (y, m, d) => new Date(y, m - 1, d, 0, 0, 0);
+  const asas = s.getLastRow();
+  s.getRange(asas + 1, 1, 5, 12).setValues([
+    [D(2026, 12, 2), "011226", D(2026, 1, 12), "", "", "X", "tertukar A", "", "", "", "IMPORT", "a1"],   // 01/12 dibaca 12 Jan
+    [D(2026, 12, 15), "121226", "12/15/2026", "", "", "X", "teks MMdd", "", "", "", "IMPORT", "a2"],   // teks
+    [D(2026, 12, 20), "151226", "", "", "", "X", "kosong", "", "", "", "IMPORT", "a3"],                 // terima kosong
+    [D(2026, 12, 3), "XYZ", D(2026, 3, 12), "", "", "X", "tertukar tanpa no", "", "", "", "IMPORT", "a4"], // petunjuk tarikh daftar
+    [D(2026, 12, 4), "031226", D(2026, 3, 12), "", "", "X", "sistem baru", "", "", "", "ADMIN", "a5"]     // rekod v2: jangan ubah
+  ]);
+  const b = g.cariSurat(P, "2026", "12", "", "BUKU");
+  const p = b.data.map((x) => x.perkara);
+  ["tertukar A", "teks MMdd", "kosong", "tertukar tanpa no"].forEach((k) => assert(p.includes(k), "tiada: " + k));
+  assert(!p.includes("sistem baru"));
+  assert.strictEqual(b.data.find((x) => x.perkara === "tertukar A").terima, "01/12/2026");
+  // tertib menaik
+  const iso = b.data.map((x) => x.terimaIso); assert.strictEqual(iso.join(), iso.slice().sort().join());
+  const r = g.baikiTarikh(A); assert(/\d+ tarikh/.test(r.mesej), r.mesej);
+  assert(/sudah betul/.test(g.baikiTarikh(A).mesej));
+  s.data.splice(asas, 5);
+});
+t("tarikh lewat malam (xlsx v2.0) dibundarkan", () => {
+  const s = g.SS.AKTIF.getSheetByName("SURAT"), asas = s.getLastRow();
+  const L = new Date(2026, 10, 30, 20, 0, 25); // sepatutnya 1 Dis 2026
+  s.getRange(asas + 1, 1, 1, 12).setValues([[L, "011226", L, "", L, "X", "lewat malam", "", "", "", "IMPORT", "M1"]]);
+  const x = g.cariSurat(P, "2026", "12", "lewat malam", "BUKU").data[0];
+  assert(x, "tidak muncul di Disember"); assert.strictEqual(x.terima, "01/12/2026"); assert.strictEqual(x.tsurat, "01/12/2026");
+  g.baikiTarikh(A); const r = s.data[asas]; assert.strictEqual(r[2].getDate(), 1); assert.strictEqual(r[2].getHours(), 12); assert.strictEqual(r[0].getDate(), 1);
+  assert(/sudah betul/.test(g.baikiTarikh(A).mesej));
+  s.data.splice(asas, 1);
+});
 t("setSemulaKataLaluanAdmin", () => { g.setSemulaKataLaluanAdmin(); const k = g._log.pop().match(/: (\w+)$/)[1]; assert(g.login("ADMIN", k).ok); });
 console.log(`\n${lulus} lulus`);

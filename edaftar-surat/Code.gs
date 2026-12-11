@@ -17,7 +17,7 @@
  */
 
 /* ========================= Pemalar ========================= */
-var VERSI = "2.2";
+var VERSI = "2.3";
 var TAB = { SURAT: "SURAT", KODING: "KODING", STAF: "STAF", TETAPAN: "TETAPAN", LOG: "LOG" };
 var HEAD_SURAT = ["TARIKH DAFTAR", "NO. SURAT", "TARIKH TERIMA", "NO. RUJUKAN", "TARIKH SURAT", "DARIPADA", "PERKARA", "DIRUJUK KEPADA", "PAUTAN FAIL", "KOD FAIL", "DIDAFTAR OLEH", "ID"];
 var C = { LOG: 0, NO: 1, TERIMA: 2, RUJ: 3, TSURAT: 4, DARI: 5, PERKARA: 6, RUJUK: 7, URL: 8, KOD: 9, OLEH: 10, ID: 11 };
@@ -206,14 +206,20 @@ function keluar(token) { try { CacheService.getScriptCache().remove("TOK_" + tok
 /* ========================= Data surat ========================= */
 function isTarikh_(v) { return Object.prototype.toString.call(v) === "[object Date]"; }
 function zon_() { return tetapan_().ZON_MASA || "Asia/Kuala_Lumpur"; }
+/** Tarikh tanpa masa yang tersimpan sebagai lewat malam (cth. 20:00 hari sebelumnya akibat penukaran zon masa) dibundarkan ke hari berikutnya. */
+function bulatHari_(d) {
+  if (!isTarikh_(d) || isNaN(d.getTime())) return d;
+  var h = +Utilities.formatDate(d, zon_(), "H");
+  return h >= 18 ? new Date(d.getTime() + 12 * 3600e3) : d;
+}
 function tkh_(d) {
   if (!d) return "";
-  var x = isTarikh_(d) ? d : new Date(d);
+  var x = isTarikh_(d) ? bulatHari_(d) : new Date(d);
   return isNaN(x.getTime()) ? String(d) : Utilities.formatDate(x, zon_(), "dd/MM/yyyy");
 }
 function isoTkh_(d) {
   if (!d) return "";
-  var x = isTarikh_(d) ? d : new Date(d);
+  var x = isTarikh_(d) ? bulatHari_(d) : new Date(d);
   return isNaN(x.getTime()) ? "" : Utilities.formatDate(x, zon_(), "yyyy-MM-dd");
 }
 function keTarikh_(iso) {
@@ -234,15 +240,60 @@ function semuaSurat_() {
 }
 function paparSurat_(x) {
   var r = x.r;
-  return { id: String(r[C.ID] || ("B" + x.baris)), no: String(r[C.NO]), terima: tkh_(r[C.TERIMA]), terimaIso: isoTkh_(r[C.TERIMA]), rujukan: String(r[C.RUJ]), tsurat: tkh_(r[C.TSURAT]), tsuratIso: isoTkh_(r[C.TSURAT]),
+  return { id: String(r[C.ID] || ("B" + x.baris)), no: String(r[C.NO]), terima: tkh_(tarikhBetul_(r)), terimaIso: isoTkh_(tarikhBetul_(r)), rujukan: String(r[C.RUJ]), tsurat: tkh_(r[C.TSURAT]), tsuratIso: isoTkh_(r[C.TSURAT]),
     daripada: String(r[C.DARI]), perkara: String(r[C.PERKARA]), dirujuk: String(r[C.RUJUK]), url: /^https?:\/\//.test(String(r[C.URL])) ? String(r[C.URL]) : "", kod: String(r[C.KOD] || ""), oleh: String(r[C.OLEH] || "") };
 }
-function tahunSurat_(r) {
-  var v = r[C.TERIMA], d = isTarikh_(v) ? v : (v ? new Date(v) : null);
-  if (!d || isNaN(d.getTime())) return null;
-  if (d.getFullYear() < 100) { d = new Date(d.getTime()); d.setFullYear(d.getFullYear() + 2000); }
-  return d;
+/**
+ * Tarikh terima yang sebenar bagi satu baris. Membaiki masalah biasa data lama:
+ *  - tarikh disimpan sebagai teks (MM/dd/yyyy atau dd/MM/yyyy)
+ *  - hari & bulan tertukar (cth. 01/12 dibaca sebagai 12 Januari)
+ *  - tahun 2 digit (24 -> 2024)
+ *  - tarikh terima kosong -> guna tarikh daftar
+ * Petunjuk: tarikh daftar (lajur A) dan No. Surat format BBMMYY (cth. 011226 = Dis 2026).
+ */
+function tarikhBetul_(r) {
+  var calon = calonTarikh_(r[C.TERIMA]);
+  var log = calonTarikh_(r[C.LOG])[0] || null;
+  if (!calon.length) return log;
+  if (calon.length === 1) return calon[0];
+  // Rekod yang didaftar melalui sistem ini (bukan import) sentiasa tepat
+  if (isTarikh_(r[C.TERIMA]) && /^(ADMIN|PENTADBIR)$/.test(String(r[C.OLEH] || ""))) return calon[0];
+  var m = String(r[C.NO]).trim().match(/^(\d{1,3})(\d{2})(\d{2})$/);
+  if (m && +m[2] >= 1 && +m[2] <= 12) {
+    for (var i = 0; i < calon.length; i++) if (calon[i].getMonth() + 1 === +m[2] && calon[i].getFullYear() % 100 === +m[3]) return calon[i];
+  }
+  if (log) {
+    var jarak = function (d) { return Math.abs(d.getTime() - log.getTime()); };
+    var terbaik = calon[0];
+    for (var j = 1; j < calon.length; j++) if (jarak(calon[j]) + 15 * 864e5 < jarak(terbaik)) terbaik = calon[j];
+    return terbaik;
+  }
+  return calon[0];
 }
+/** Senarai tafsiran tarikh yang mungkin; yang pertama ialah tafsiran asal. */
+function calonTarikh_(v) {
+  var out = [], d;
+  var betulTahun = function (x) { if (x.getFullYear() < 100) { x = new Date(x.getTime()); x.setFullYear(x.getFullYear() + 2000); } return x; };
+  if (isTarikh_(v)) {
+    if (isNaN(v.getTime())) return [];
+    d = betulTahun(bulatHari_(v)); out.push(d);
+    if (d.getDate() <= 12 && d.getDate() !== d.getMonth() + 1) out.push(new Date(d.getFullYear(), d.getDate() - 1, d.getMonth() + 1, 12));
+    return out;
+  }
+  var t = String(v == null ? "" : v).trim(); if (!t) return [];
+  var m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return [new Date(+m[1], +m[2] - 1, +m[3], 12)];
+  m = t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);
+  if (m) {
+    var a = +m[1], b = +m[2], y = +m[3]; if (y < 100) y += 2000;
+    if (a <= 12 && b <= 31) out.push(new Date(y, a - 1, b, 12));      // MM/dd (format sistem asal)
+    if (b <= 12 && a <= 31 && a !== b) out.push(new Date(y, b - 1, a, 12)); // dd/MM
+    return out.filter(function (x) { return !isNaN(x.getTime()); });
+  }
+  d = new Date(t);
+  return isNaN(d.getTime()) ? [] : [betulTahun(d)];
+}
+function tahunSurat_(r) { return tarikhBetul_(r); }
 
 function senaraiTahun(token) {
   sesi_(token, "USER");
@@ -266,7 +317,13 @@ function cariSurat(token, tahun, bulan, kata, mod) {
     }
     return true;
   });
-  var had = 1500;
+  if (mod === "BUKU") {
+    hasil.sort(function (a, b) {
+      var da = tahunSurat_(a.r), db = tahunSurat_(b.r), d = (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
+      return d || (a.baris - b.baris);
+    });
+  }
+  var had = mod === "BUKU" ? 5000 : 1500;
   return { jumlah: hasil.length, terhad: hasil.length > had, data: hasil.slice(0, had).map(paparSurat_) };
 }
 
@@ -536,7 +593,8 @@ function importSheetLama(token, idAtauUrl) {
         if (ada[no + "|" + String(g(C.RUJ)).trim()]) continue;
         ada[no + "|" + String(g(C.RUJ)).trim()] = 1;
         var log = off < 0 ? g(C.TERIMA) : g(C.LOG);
-        baru.push([log || "", no, g(C.TERIMA), String(g(C.RUJ)), g(C.TSURAT), String(g(C.DARI)), perkara, String(g(C.RUJUK)), String(g(C.URL)), String(g(C.KOD) || "").trim(), "IMPORT", Utilities.getUuid()]);
+        var tt = tarikhBetul_([log, no, g(C.TERIMA)]);
+        baru.push([log || tt || "", no, tt || g(C.TERIMA), String(g(C.RUJ)), g(C.TSURAT), String(g(C.DARI)), perkara, String(g(C.RUJUK)), String(g(C.URL)), String(g(C.KOD) || "").trim(), "IMPORT", Utilities.getUuid()]);
       }
       if (baru.length) { var s = sh_(TAB.SURAT); s.getRange(s.getLastRow() + 1, 1, baru.length, HEAD_SURAT.length).setValues(baru); }
       hasil.push(baru.length + " surat diimport daripada tab \"" + src.getName() + "\"");
@@ -555,6 +613,32 @@ function importSheetLama(token, idAtauUrl) {
     }
     log_(peranan, "Import sheet lama", hasil.join("; "));
     return { ok: true, mesej: hasil.join(". ") + "." };
+  } finally { lock.releaseLock(); }
+}
+
+/** Baiki tarikh terima dalam tab SURAT (teks -> tarikh, hari/bulan tertukar, tahun 2 digit). */
+function baikiTarikh(token) {
+  var peranan = sesi_(token, "ADMIN");
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var s = sh_(TAB.SURAT), n = s.getLastRow(); if (n < 2) return { ok: true, mesej: "Tiada rekod." };
+    var rg = s.getRange(2, 1, n - 1, C.TSURAT + 1), v = rg.getValues(), bil = 0, z = zon_();
+    var hari = function (d) { var t = Utilities.formatDate(d, z, "yyyy-MM-dd").split("-"); return new Date(+t[0], +t[1] - 1, +t[2], 12); };
+    var sama = function (a, b) { return isTarikh_(a) && Utilities.formatDate(a, z, "yyyyMMddHH") === Utilities.formatDate(b, z, "yyyyMMddHH"); };
+    var all = s.getRange(2, 1, n - 1, HEAD_SURAT.length).getValues();
+    for (var i = 0; i < all.length; i++) {
+      if (all[i][C.NO] === "" && all[i][C.PERKARA] === "") continue;
+      var ubah = false, d = tarikhBetul_(all[i]);
+      if (d) { var b = hari(d); if (!sama(all[i][C.TERIMA], b)) { v[i][C.TERIMA] = b; ubah = true; } }
+      [C.LOG, C.TSURAT].forEach(function (c) {
+        var x = all[i][c];
+        if (isTarikh_(x) && !isNaN(x.getTime()) && +Utilities.formatDate(x, z, "H") >= 18) { v[i][c] = hari(bulatHari_(x)); ubah = true; }
+      });
+      if (ubah) bil++;
+    }
+    if (bil) rg.setValues(v);
+    log_(peranan, "Baiki tarikh", bil + " rekod");
+    return { ok: true, mesej: bil ? bil + " tarikh terima dibaiki." : "Semua tarikh terima sudah betul." };
   } finally { lock.releaseLock(); }
 }
 
