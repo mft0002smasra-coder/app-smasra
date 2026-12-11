@@ -70,7 +70,7 @@
 </head>
 <body>
 
-<div id="muat"><div class="spinner-border text-primary" style="width:3rem;height:3rem"></div></div>
+<div id="muat"><div class="text-center"><div class="spinner-border text-primary" style="width:3rem;height:3rem"></div><div id="muat-teks" class="fw-semibold mt-2 text-utama"></div></div></div>
 <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toasts"></div>
 
 <!-- ================= LOG MASUK ================= -->
@@ -108,6 +108,8 @@
       <div class="nama" id="hd-nama">eDAFTAR SURAT</div>
       <div class="sub">eDaftar Surat &middot; <span id="hd-peranan"></span></div>
     </div>
+    <div class="text-end small d-none d-md-block" style="opacity:.8;line-height:1.2"><span id="hd-bil"></span><br><span id="hd-masa"></span></div>
+    <button class="btn btn-sm btn-outline-light" id="btn-segar" title="Muat semula data surat"><i class="bi bi-arrow-clockwise"></i></button>
     <button class="btn btn-sm btn-aksen" id="btn-keluar"><i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">Keluar</span></button>
   </div>
 </header>
@@ -314,7 +316,7 @@
   var TAHAP = { USER:1, PENTADBIR:2, ADMIN:3 };
 
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
-  function muat(on){ $("muat").style.display = on ? "flex" : "none"; }
+  function muat(on, teks){ $("muat").style.display = on ? "flex" : "none"; $("muat-teks").textContent = on && teks ? teks : ""; }
   function toast(m, jenis){
     var d = document.createElement("div");
     d.className = "toast align-items-center text-bg-" + (jenis||"success") + " border-0 show mb-2";
@@ -337,6 +339,100 @@
   }
   function apiSesi(fn){ var a = Array.prototype.slice.call(arguments,1); return api.apply(null, [fn, S.token].concat(a)); }
   function salah(e){ muat(false); toast(e.message || String(e), "danger"); }
+
+  /* ---------- Data dalam pelayar (semua surat dimuat sekali) ---------- */
+  var D = { surat: [], koding: [], henti: [], siap: null, indeks: null, seq: 0 };
+  function tkhP(iso){ return iso ? iso.slice(8,10) + "/" + iso.slice(5,7) + "/" + iso.slice(0,4) : ""; }
+  function jadiObj(r){
+    var o = { id:r[0], no:r[1], terimaIso:r[2], terima:tkhP(r[2]), rujukan:r[3], tsuratIso:r[4], tsurat:tkhP(r[4]), daripada:r[5], perkara:r[6], dirujuk:r[7], url: r[8].charAt(0) === "~" ? "https://drive.google.com/file/d/" + r[8].slice(1) + "/view" : r[8], kod:r[9], _i: D.seq++ };
+    o._t = [o.no, o.terima, o.rujukan, o.tsurat, o.daripada, o.perkara, o.dirujuk, o.kod].join(" ").toLowerCase();
+    return o;
+  }
+  function muatData(papar){
+    if (papar !== false) muat(true, "Memuat data surat...");
+    D.siap = api("muatSemua", S.token).then(function(js){
+      var d = JSON.parse(js); D.seq = 0;
+      D.surat = d.surat.map(jadiObj); D.koding = d.koding; D.henti = d.henti || []; D.indeks = null;
+      if (d.staf) isiStaf(d.staf);
+      if (d.hariIni) S.hariIni = d.hariIni;
+      muat(false); selepasData();
+      return D;
+    }).catch(function(e){ salah(e); throw e; });
+    return D.siap;
+  }
+  function selepasData(){
+    isiTahun(senaraiTahunL()); if (TAHAP[S.peranan] >= 2) isiFungsi(senaraiFungsiL());
+    $("hd-bil").textContent = D.surat.length.toLocaleString("ms-MY") + " surat";
+    $("hd-masa").textContent = "Data: " + new Date().toLocaleTimeString("ms-MY", { hour:"2-digit", minute:"2-digit" });
+    if (S.peranan === "ADMIN") { cadangan = cadanganNoL(); if (!$("df-id").value && !$("df-no").dataset.ubah) $("df-no").value = cadangan; }
+  }
+  function sedia(fn){ return function(){ var a = arguments, t = this; if (!D.siap) muatData(); D.siap.then(function(){ fn.apply(t, a); }); }; }
+  function letak(r, idLama){
+    var o = jadiObj(r), i = D.surat.findIndex(function(x){ return x.id === (idLama || o.id); });
+    if (i >= 0) { o._i = D.surat[i]._i; D.surat[i] = o; } else D.surat.push(o);
+    D.indeks = null; selepasData();
+  }
+  function buang(id){ D.surat = D.surat.filter(function(x){ return x.id !== id; }); D.indeks = null; selepasData(); }
+  $("btn-segar").onclick = function(){ muatData(); };
+
+  function senaraiTahunL(){
+    var set = {}; D.surat.forEach(function(x){ if (x.terimaIso) set[x.terimaIso.slice(0,4)] = 1; });
+    var y = Object.keys(set).sort(function(a,b){ return b - a; });
+    return y.length ? y : [String(new Date().getFullYear())];
+  }
+  function tapis(tahun, bulan, kata){
+    var kw = String(kata || "").toLowerCase().trim();
+    return D.surat.filter(function(x){
+      if (tahun && tahun !== "SEMUA" && x.terimaIso.slice(0,4) !== String(tahun)) return false;
+      if (bulan && bulan !== "SEMUA" && x.terimaIso.slice(5,7) !== bulan) return false;
+      return !kw || x._t.indexOf(kw) !== -1;
+    });
+  }
+  function cadanganNoL(){
+    var d = new Date(), akhir = ("0" + (d.getMonth() + 1)).slice(-2) + String(d.getFullYear()).slice(-2), maks = 0;
+    D.surat.forEach(function(x){ var m = String(x.no).trim().match(/^(\d{1,4})(\d{4})$/); if (m && m[2] === akhir) maks = Math.max(maks, +m[1]); });
+    return ("0" + (maks + 1)).slice(-2) + akhir;
+  }
+  function kodBaris(x){ var k = 0; for (var j = 0; j < 4; j++) if (/^\d+(-[\d\/]+)?$/.test(x[j])) k = j; return { fungsi:x[0], kod:x[k], teks:x[k+1] || "" }; }
+  function cariKodingL(kata){
+    var kw = String(kata || "").toLowerCase().trim();
+    return (kw ? D.koding.filter(function(x){ return x.join(" ").toLowerCase().indexOf(kw) !== -1; }) : D.koding).slice(0, 400).map(kodBaris);
+  }
+  function teksKodL(kod){ for (var i = 0; i < D.koding.length; i++) for (var j = 0; j < 4; j++) if (D.koding[i][j] === kod) return D.koding[i][j+1] || ""; return ""; }
+  function senaraiFungsiL(){
+    var set = [], nama = {};
+    D.koding.forEach(function(r){ if (r[0] && set.indexOf(r[0]) === -1) set.push(r[0]); if (r[0] && r[1] && !/^\d/.test(r[1]) && !nama[r[0]]) nama[r[0]] = r[1]; });
+    return set.map(function(f){ return { kod:f, nama:nama[f] || "" }; });
+  }
+  /* Cadangan kod fail (sama seperti pelayan, dikira dalam pelayar) */
+  function tokenL(t){
+    var o = {}, w = String(t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/), prev = "";
+    for (var i = 0; i < w.length; i++) { var x = w[i]; if (x.length >= 3 && !/^\d+$/.test(x) && D.henti.indexOf(x) === -1) { o[x] = 1; if (prev) o[prev + "_" + x] = 1; prev = x; } }
+    return Object.keys(o);
+  }
+  function kodSahL(k){ return /^\d{3}-\d+(\/\d+)*$/.test(String(k || "").trim()); }
+  function binaIndeks(){
+    var docs = [], df = {};
+    D.surat.forEach(function(x, i){ if (kodSahL(x.kod)) docs.push({ k:x.kod.trim(), t:tokenL(x.perkara + " " + x.daripada), w:1, i:i }); });
+    var nSej = docs.length;
+    D.koding.forEach(function(r){ for (var j = 3; j >= 1; j--) if (kodSahL(r[j])) { docs.push({ k:r[j], t:tokenL(r[j+1] || ""), w:0.6, i:-1 }); break; } });
+    docs.forEach(function(d){ d.t.forEach(function(t){ df[t] = (df[t] || 0) + 1; }); });
+    D.indeks = { docs:docs, df:df, nSej:nSej };
+  }
+  function cadangKodL(perkara, daripada){
+    var q = tokenL(perkara + " " + (daripada || "")); if (!q.length) return [];
+    if (!D.indeks) binaIndeks();
+    var I = D.indeks, N = I.docs.length, qs = {}, hasil = [];
+    q.forEach(function(t){ qs[t] = 1; });
+    I.docs.forEach(function(d){
+      var sk = 0; for (var j = 0; j < d.t.length; j++) if (qs[d.t[j]]) sk += Math.log((N + 1) / (I.df[d.t[j]] + 0.5));
+      if (sk > 0) hasil.push({ k:d.k, s: sk / Math.sqrt(d.t.length + 2) * d.w * (d.i >= 0 ? 1 + 0.3 * d.i / Math.max(I.nSej, 1) : 1) });
+    });
+    hasil.sort(function(a,b){ return b.s - a.s; });
+    var agg = {}; for (var i = 0; i < hasil.length && i < 50; i++) agg[hasil[i].k] = (agg[hasil[i].k] || 0) + hasil[i].s * (1 - i / 55);
+    var top = Object.keys(agg).map(function(k){ return { kod:k, s:agg[k] }; }).sort(function(a,b){ return b.s - a.s; }).slice(0, 4);
+    return top.map(function(x){ return { kod:x.kod, teks:teksKodL(x.kod) }; });
+  }
 
   /* ---------- Jenama sekolah ---------- */
   function logoHtml(cls){
@@ -388,9 +484,8 @@
     });
     document.querySelectorAll(".kol-admin").forEach(function(e){ e.style.display = S.peranan === "ADMIN" ? "" : "none"; });
     bootstrap.Tab.getOrCreateInstance(pertama).show();
-    apiSesi("senaraiTahun").then(isiTahun).catch(salah);
-    if (S.peranan === "ADMIN") sediaDaftar();
-    if (TAHAP[S.peranan] >= 2) apiSesi("senaraiFungsi").then(isiFungsi).catch(function(){});
+    if (S.peranan === "ADMIN" && !$("df-terima").value) $("df-terima").value = new Date().toISOString().slice(0,10);
+    muatData();
   }
   function isiTahun(t){
     var semasa = String(new Date().getFullYear());
@@ -404,13 +499,10 @@
 
   /* ---------- Daftar ---------- */
   var cadangan = "";
-  function sediaDaftar(){
-    apiSesi("maklumatDaftar").then(function(m){
-      $("df-pilih-staf").innerHTML = '<option value="">- Pilih -</option>' + m.staf.map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join("");
-      cadangan = m.cadanganNo;
-      if (!$("df-id").value) { if (!$("df-no").value) $("df-no").value = cadangan; if (!$("df-terima").value) $("df-terima").value = m.hariIni; }
-    }).catch(salah);
+  function isiStaf(staf){
+    $("df-pilih-staf").innerHTML = '<option value="">- Pilih -</option>' + staf.map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join("");
   }
+  $("df-no").addEventListener("input", function(){ this.dataset.ubah = "1"; });
   function bacaFail(input){
     return new Promise(function(ok, gagal){
       var f = input.files && input.files[0]; if (!f) return ok(null);
@@ -423,7 +515,7 @@
   }
   function borangKosong(){
     $("f-daftar").reset(); $("df-id").value = ""; $("df-tajuk").textContent = "Daftar Surat Masuk"; $("df-btn").textContent = "SIMPAN REKOD";
-    $("df-no").value = cadangan; $("df-terima").value = new Date().toISOString().slice(0,10);
+    delete $("df-no").dataset.ubah; $("df-no").value = cadangan; $("df-terima").value = new Date().toISOString().slice(0,10);
     cadSemasa = []; tandaAuto(true); paparTeksKod(); paparCadangan();
   }
   $("df-reset").onclick = borangKosong;
@@ -443,14 +535,15 @@
   function mintaCadangan(){
     var p = $("df-perkara").value.trim();
     if (p.length < 8 || !kodAuto) return;
-    apiSesi("cadangKod", p, $("df-dari").value).then(function(c){
+    if (!D.siap) return;
+    D.siap.then(function(){
       if (!kodAuto || $("df-perkara").value.trim() !== p) return;
-      cadSemasa = c || []; cadSemasa.forEach(function(x){ kodTeks[x.kod] = x.teks; });
+      cadSemasa = cadangKodL(p, $("df-dari").value); cadSemasa.forEach(function(x){ kodTeks[x.kod] = x.teks; });
       if (cadSemasa.length) { $("df-kod").value = cadSemasa[0].kod; tandaAuto(true); }
       paparTeksKod(); paparCadangan();
-    }).catch(function(){});
+    });
   }
-  function jadualCadangan(){ clearTimeout(kodTimer2); kodTimer2 = setTimeout(mintaCadangan, 700); }
+  function jadualCadangan(){ clearTimeout(kodTimer2); kodTimer2 = setTimeout(mintaCadangan, 350); }
   $("df-perkara").addEventListener("input", jadualCadangan);
   $("df-dari").addEventListener("change", jadualCadangan);
   $("df-kod").addEventListener("input", function(){ tandaAuto(false); paparTeksKod(); paparCadangan(); });
@@ -473,6 +566,7 @@
       return id ? apiSesi("kemaskiniSurat", id, o) : apiSesi("simpanSurat", o);
     }).then(function(r){
       muat(false); toast(r.mesej);
+      if (r.baris) letak(r.baris, r.idLama);
       if (r.cadanganNo) cadangan = r.cadanganNo;
       var edit = !!$("df-id").value; borangKosong();
       if (edit) { bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#t-buku"]')).show(); paparBuku(); }
@@ -483,11 +577,11 @@
   $("df-cari-kod").onclick = function(){ mKod = mKod || new bootstrap.Modal($("m-kod")); $("mk-kata").value = kodAuto ? $("df-perkara").value.split(/\s+/).filter(function(w){ return w.length > 4; }).slice(0,2).join(" ") : $("df-kod").value; mKod.show(); cariKodModal(); };
   $("mk-kata").oninput = function(){ clearTimeout(kodTimer); kodTimer = setTimeout(cariKodModal, 300); };
   function cariKodModal(){
-    apiSesi("cariKoding", $("mk-kata").value).then(function(r){
+    D.siap.then(function(){ var r = cariKodingL($("mk-kata").value);
       $("mk-isi").innerHTML = r.length ? r.map(function(x){
         return '<tr class="kod-pilih" data-kod="'+esc(x.kod)+'" data-teks="'+esc(x.teks)+'"><td class="fw-bold text-nowrap">'+esc(x.kod)+'</td><td>'+esc(x.teks)+'</td></tr>';
       }).join("") : '<tr><td class="text-muted">Tiada padanan.</td></tr>';
-    }).catch(salah);
+    });
   }
   $("mk-isi").onclick = function(ev){ var tr = ev.target.closest("[data-kod]"); if (!tr) return; $("df-kod").value = tr.dataset.kod; kodTeks[tr.dataset.kod] = tr.dataset.teks || ""; tandaAuto(false); paparTeksKod(); paparCadangan(); mKod.hide(); };
 
@@ -496,18 +590,18 @@
     return '<td class="text-nowrap fw-semibold">'+esc(x.no)+'</td><td class="text-nowrap">'+esc(x.terima)+'</td><td>'+esc(x.rujukan)+'</td><td class="text-nowrap">'+esc(x.tsurat)+'</td><td>'+esc(x.daripada)+'</td><td>'+esc(x.perkara)+'</td><td>'+esc(x.dirujuk)+'</td><td class="text-nowrap">'+esc(noFail(x.kod))+'</td>' +
       '<td class="text-center">'+(x.url ? '<a href="'+esc(x.url)+'" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary py-0"><i class="bi bi-file-earmark-pdf"></i></a>' : '<span class="text-muted small">-</span>')+'</td>';
   }
-  function paparBuku(){
-    muat(true);
-    apiSesi("cariSurat", $("bk-tahun").value, $("bk-bulan").value, $("bk-kata").value, "BUKU").then(function(r){
-      muat(false); S.buku = r.data;
+  var paparBuku = sedia(function(){
+      var data = tapis($("bk-tahun").value, $("bk-bulan").value, $("bk-kata").value);
+      data.sort(function(a,b){ return a.terimaIso < b.terimaIso ? -1 : a.terimaIso > b.terimaIso ? 1 : a._i - b._i; });
+      var r = { jumlah: data.length, terhad: data.length > 5000, data: data.slice(0, 5000) };
+      S.buku = r.data;
       var b = $("bk-bulan").value; $("bk-label").textContent = (b==="SEMUA" ? "" : BULAN[+b-1].toUpperCase()+" ") + $("bk-tahun").value;
       $("bk-info").textContent = r.jumlah + " rekod" + (r.terhad ? " (dipaparkan 5000 pertama)" : "");
       var adm = S.peranan === "ADMIN";
       $("bk-isi").innerHTML = r.data.length ? r.data.map(function(x,i){
         return '<tr>'+sel(x)+(adm ? '<td class="no-print text-nowrap"><button class="btn btn-sm btn-outline-secondary py-0" data-edit="'+i+'"><i class="bi bi-pencil"></i></button> <button class="btn btn-sm btn-outline-danger py-0" data-padam="'+i+'"><i class="bi bi-trash"></i></button></td>' : '<td class="kol-admin" style="display:none"></td>')+'</tr>';
       }).join("") : '<tr><td colspan="10" class="text-center text-muted py-4">Tiada rekod.</td></tr>';
-    }).catch(salah);
-  }
+  });
   $("bk-papar").onclick = paparBuku;
   $("bk-kata").onkeydown = function(e){ if (e.key === "Enter") paparBuku(); };
   $("bk-isi").onclick = function(ev){
@@ -523,7 +617,7 @@
     if (p) {
       var y = S.buku[+p.dataset.padam];
       sahkan("Padam rekod " + y.no + "?", y.perkara, function(){
-        muat(true); apiSesi("padamSurat", y.id).then(function(r){ muat(false); toast(r.mesej); paparBuku(); }).catch(salah);
+        muat(true); apiSesi("padamSurat", y.id).then(function(r){ muat(false); toast(r.mesej); buang(y.id); paparBuku(); }).catch(salah);
       });
     }
   };
@@ -535,13 +629,12 @@
   $("fs-cetak").onclick = function(){ cetakTab("t-fail"); };
 
   /* ---------- Carian surat ---------- */
-  function cari(){
+  var cari = sedia(function(){
     var k = $("cr-kata").value.trim();
     if (k.length < 2 && $("cr-tahun").value === "SEMUA") { toast("Taip sekurang-kurangnya 2 aksara.","warning"); return; }
-    muat(true);
-    apiSesi("cariSurat", $("cr-tahun").value, "SEMUA", k, "CARI").then(function(r){
-      muat(false);
-      $("cr-info").textContent = r.jumlah + " surat dijumpai" + (r.terhad ? " (1500 terkini dipaparkan)" : "");
+      var data = tapis($("cr-tahun").value, "SEMUA", k).sort(function(a,b){ return b._i - a._i; });
+      var r = { jumlah: data.length, data: data };
+      $("cr-info").textContent = r.jumlah + " surat dijumpai" + (r.jumlah > 300 ? " (300 terkini dipaparkan)" : "");
       $("cr-isi").innerHTML = r.data.length ? r.data.slice(0, 300).map(function(x){
         return '<div class="col-md-6 col-xl-4"><div class="border rounded-3 p-3 h-100 bg-white">' +
           '<div class="d-flex justify-content-between mb-1"><span class="lencana">'+esc(x.no)+'</span><span class="small text-muted">'+esc(x.terima)+'</span></div>' +
@@ -552,20 +645,16 @@
           (x.url ? '<a href="'+esc(x.url)+'" target="_blank" rel="noopener" class="btn btn-sm btn-utama mt-2"><i class="bi bi-file-earmark-pdf"></i> Lihat surat</a>' : '') +
           '</div></div>';
       }).join("") : '<div class="text-muted text-center py-4">Tiada surat dijumpai.</div>';
-    }).catch(salah);
-  }
+  });
   $("cr-cari").onclick = cari;
   $("cr-kata").onkeydown = function(e){ if (e.key === "Enter") cari(); };
 
   /* ---------- Carian koding ---------- */
-  function cariKod(){
-    muat(true);
-    apiSesi("cariKoding", $("kd-kata").value).then(function(r){
-      muat(false);
+  var cariKod = sedia(function(){
+      var r = cariKodingL($("kd-kata").value);
       $("kd-isi").innerHTML = r.length ? r.map(function(x){ var dalam = /\//.test(x.kod) ? 2 : (/-/.test(x.kod) ? 1 : 0);
         return '<tr'+(dalam===0?' class="table-warning fw-bold"':'')+'><td>'+esc(x.fungsi)+'</td><td class="fw-semibold text-nowrap">'+esc(x.kod)+'</td><td style="padding-left:'+(8+dalam*14)+'px">'+esc(x.teks)+'</td><td class="text-nowrap small text-muted no-print">'+(dalam ? esc(noFail(x.kod)) : '')+'</td></tr>'; }).join("") : '<tr><td colspan="4" class="text-muted text-center">Tiada padanan.</td></tr>';
-    }).catch(salah);
-  }
+  });
   $("kd-cari").onclick = cariKod;
   $("kd-kata").onkeydown = function(e){ if (e.key === "Enter") cariKod(); };
 
@@ -573,22 +662,25 @@
   function isiFungsi(f){ $("fs-fungsi").innerHTML = '<option value="">-- Pilih fungsi --</option>' + f.map(function(x){ return '<option value="'+esc(x.kod)+'">'+esc(x.kod + (x.nama ? " - " + x.nama : ""))+'</option>'; }).join(""); }
   $("fs-fungsi").onchange = function(){
     var f = this.value; $("fs-kod").disabled = true; $("fs-isi").innerHTML = ""; $("fs-nofail").style.display = "none"; $("fs-teks").textContent = "";
-    if (!f) return; muat(true);
-    apiSesi("failMengikutFungsi", f).then(function(r){
-      muat(false); $("fs-kod").disabled = false;
+    if (!f) return;
+    D.siap.then(function(){
+      var set = {}; D.surat.forEach(function(x){ var k = x.kod.trim(); if (k && k.split("-")[0] === String(f)) set[k] = 1; });
+      var r = Object.keys(set).sort(function(a,b){ return a.localeCompare(b, undefined, { numeric:true }); }).map(function(k){ return { kod:k, teks:teksKodL(k) }; });
+      $("fs-kod").disabled = false;
       $("fs-kod").innerHTML = '<option value="">-- Pilih fail ('+r.length+') --</option>' + r.map(function(x){ return '<option value="'+esc(x.kod)+'" data-teks="'+esc(x.teks)+'">'+esc(x.kod + (x.teks ? " - " + x.teks : ""))+'</option>'; }).join("");
-    }).catch(salah);
+    });
   };
   $("fs-kod").onchange = function(){
-    var k = this.value; if (!k) return; muat(true);
+    var k = this.value; if (!k) return;
     $("fs-nofail").textContent = "Nombor Fail : " + noFail(k); $("fs-nofail").style.display = "inline-block";
     $("fs-teks").textContent = this.selectedOptions[0].dataset.teks || "";
-    apiSesi("suratMengikutKod", k).then(function(r){
-      muat(false);
+    D.siap.then(function(){
+      var n = 0, r = D.surat.filter(function(x){ return x.kod.trim() === k; }).sort(function(a,b){ return a.terimaIso < b.terimaIso ? -1 : a.terimaIso > b.terimaIso ? 1 : a._i - b._i; })
+        .map(function(x){ var o = Object.assign({}, x); o.bil = ("00" + (++n)).slice(-3); return o; });
       $("fs-isi").innerHTML = r.length ? r.map(function(x){
         return '<tr><td>'+esc(x.bil)+'</td><td class="fw-semibold text-nowrap">'+esc(x.no)+'</td><td class="text-nowrap">'+esc(x.terima)+'</td><td>'+esc(x.rujukan)+'</td><td>'+esc(x.daripada)+'</td><td>'+esc(x.perkara)+'</td><td>'+esc(x.dirujuk)+'</td><td class="text-center">'+(x.url ? '<a href="'+esc(x.url)+'" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i></a>' : '-')+'</td></tr>';
       }).join("") : '<tr><td colspan="8" class="text-muted text-center">Tiada surat.</td></tr>';
-    }).catch(salah);
+    });
   };
 
   /* ---------- Tetapan ---------- */
@@ -625,7 +717,7 @@
   };
   $("tt-baiki").onclick = function(){
     sahkan("Baiki tarikh terima?", "Sistem akan membetulkan tarikh terima yang tersimpan sebagai teks atau hari/bulan tertukar, berdasarkan tarikh daftar dan No. Surat.", function(){
-      muat(true); apiSesi("baikiTarikh").then(function(r){ muat(false); toast(r.mesej); }).catch(salah);
+      muat(true); apiSesi("baikiTarikh").then(function(r){ muat(false); toast(r.mesej); muatData(); }).catch(salah);
     });
   };
   $("tt-folder-btn").onclick = function(){
@@ -633,7 +725,7 @@
     muat(true); apiSesi("tetapFolder", v).then(function(r){ muat(false); toast(r.mesej); $("tt-folder").value = ""; $("tt-folder-pautan").href = r.folderUrl; $("tt-folder-pautan").textContent = r.folderNama; }).catch(salah);
   };
   $("tt-LOGO_URL").oninput = function(){ if (/^https:\/\//.test(this.value)) $("tt-logo-pra").src = this.value; };
-  $("tt-staf-simpan").onclick = function(){ muat(true); apiSesi("simpanStaf", $("tt-staf").value).then(function(r){ muat(false); toast(r.mesej); sediaDaftar(); }).catch(salah); };
+  $("tt-staf-simpan").onclick = function(){ muat(true); apiSesi("simpanStaf", $("tt-staf").value).then(function(r){ muat(false); toast(r.mesej); isiStaf($("tt-staf").value.split(/\n/).map(function(x){ return x.trim(); }).filter(String)); }).catch(salah); };
   $("kt-untuk").onchange = function(){ $("kt-lama-wrap").style.display = this.value === "ADMIN" ? "" : "none"; };
   $("f-kata").onsubmit = function(ev){
     ev.preventDefault(); muat(true);
@@ -642,7 +734,7 @@
   $("tt-import-btn").onclick = function(){
     var v = $("tt-import").value.trim(); if (!v) return;
     sahkan("Import data daripada Sheet lama?", "Proses ini mungkin mengambil masa seminit untuk data yang besar.", function(){
-      muat(true); apiSesi("importSheetLama", v).then(function(r){ muat(false); toast(r.mesej); muatTetapan(); apiSesi("senaraiTahun").then(isiTahun); apiSesi("senaraiFungsi").then(isiFungsi); }).catch(salah);
+      muat(true, "Mengimport..."); apiSesi("importSheetLama", v).then(function(r){ muat(false); toast(r.mesej); muatTetapan(); muatData(); }).catch(salah);
     });
   };
 

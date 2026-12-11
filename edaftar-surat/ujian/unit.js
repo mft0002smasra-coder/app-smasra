@@ -144,5 +144,16 @@ t("doGet dengan logo Drive tidak ralat", () => {
   const o = g.doGet(); assert(/lh3\.googleusercontent\.com\/d\/.+#\.png$/.test(o.favicon), o.favicon);
   g.simpanTetapan(A, { LOGO_URL: "https://contoh.my/logo.png" }); assert.strictEqual(g.doGet().favicon, "https://contoh.my/logo.png");
 });
+t("muatSemua + cache + kemas kini", () => {
+  const d1 = JSON.parse(g.muatSemua(U)); assert(Array.isArray(d1.surat) && d1.surat.length > 0); assert(!d1.staf, "USER tiada staf");
+  assert(d1.surat.every((r) => r[0] && !/^B\d/.test(r[0])), "semua ada ID tetap");
+  assert(g.cache.DATA_N, "cache dicipta");
+  const dA = JSON.parse(g.muatSemua(A)); assert(Array.isArray(dA.staf));
+  const r = g.simpanSurat(A, { noSurat: "C1", tarikhPenerimaan: "2026-06-07", daripada: "x", perkara: "cache uji" });
+  assert(!g.cache.DATA_N, "cache dibuang selepas simpan"); assert.strictEqual(r.baris[1], "C1"); assert.strictEqual(r.baris[2], "2026-06-07");
+  const d2 = JSON.parse(g.muatSemua(U)); assert.strictEqual(d2.surat.length, d1.surat.length + 1);
+  const k = g.kemaskiniSurat(A, r.baris[0], { noSurat: "C1", tarikhPenerimaan: "2026-06-08", daripada: "y", perkara: "cache uji 2" }); assert.strictEqual(k.baris[2], "2026-06-08");
+  g.padamSurat(A, r.baris[0]); assert.strictEqual(JSON.parse(g.muatSemua(U)).surat.length, d1.surat.length);
+});
 t("setSemulaKataLaluanAdmin", () => { g.setSemulaKataLaluanAdmin(); const k = g._log.pop().match(/: (\w+)$/)[1]; assert(g.login("ADMIN", k).ok); });
 console.log(`\n${lulus} lulus`);

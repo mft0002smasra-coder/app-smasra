@@ -43,7 +43,7 @@ function buat() {
     console,
     SpreadsheetApp: { getActiveSpreadsheet: () => SS.AKTIF, openById: (id) => { if (!SS[id]) throw new Error("tiada " + id); return SS[id]; } },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
-    CacheService: { getScriptCache: () => ({ get: (k) => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = v; }, remove: (k) => { delete cache[k]; } }) },
+    CacheService: { getScriptCache: () => ({ get: (k) => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = v; }, remove: (k) => { delete cache[k]; }, getAll: (ks) => { const o = {}; ks.forEach((k) => { if (k in cache) o[k] = cache[k]; }); return o; }, putAll: (o) => { Object.assign(cache, o); } }) },
     LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
     Utilities: {
       formatDate: (d, tz, f) => { const p = (n) => String(n).padStart(2, "0"); const s = { yyyy: d.getFullYear(), yy: p(d.getFullYear() % 100), MM: p(d.getMonth() + 1), dd: p(d.getDate()), HH: p(d.getHours()), H: String(d.getHours()), mm: p(d.getMinutes()) }; return f.replace(/yyyy|yy|MM|dd|HH|H|mm/g, (k) => s[k]); },

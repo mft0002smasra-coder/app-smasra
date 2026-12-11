@@ -84,6 +84,10 @@ Untuk guna folder sendiri, buka **TETAPAN → Folder simpanan fail surat**, tamp
 
 **No. Surat automatik?** Sistem mencadangkan nombor seterusnya dalam format `BBMMYY` (cth. `071226` ialah surat ke-7, Disember 2026). Admin masih boleh menukarnya. Cadangan ini boleh dimatikan dalam Tetapan.
 
+**Data baru tidak muncul?** Semua surat dimuatkan ke pelayar sekali semasa log masuk, supaya carian, Buku Daftar dan Fail Surat serta-merta.
+- Surat yang anda daftar atau edit sendiri akan terus dipaparkan.
+- Untuk melihat surat yang baru didaftar oleh admin lain, tekan butang 🔄 di atas kanan.
+
 ## Keselamatan
 
 - Kata laluan disimpan dalam bentuk *hash* (SHA-256 bergaram) dalam Script Properties, bukan dalam Sheet.
@@ -95,7 +99,7 @@ Untuk guna folder sendiri, buka **TETAPAN → Folder simpanan fail surat**, tamp
 
 ```
 cd ujian && npm i bootstrap@5.3.3 bootstrap-icons@1.11.3 playwright
-node unit.js   # 24 ujian fungsi pelayan
+node unit.js   # 25 ujian fungsi pelayan
 node ui.js     # ujian paparan (desktop + telefon)
 ```
 
