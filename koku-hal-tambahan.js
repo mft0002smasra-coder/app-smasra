@@ -33,8 +33,7 @@ function borangOprLuar(el, o) {
         <div class="kk-row">${fld("Tempat", inp("tempat", o.tempat, ro))}${fld("Penganjur", inp("penganjur", o.penganjur, 'placeholder="cth. PPD Melaka Tengah" ' + ro))}</div>
         <div class="kk-row">${fld("Peringkat", selek("peringkat", KC.PERINGKAT.filter((x) => x !== "Sekolah"), o.peringkat, undefined, ro))}${fld("Jenis pelibatan", selek("pelibatan", KC.REF.PELIBATAN_JENIS, o.pelibatan, undefined, ro))}</div>
         ${fld("Unit / komponen", selek("unit", us.map((u) => [u.id, JN[u.jenis].split(" ")[0] + " · " + u.nama]), o.unit, undefined, ro))}
-        ${fld("Guru pengiring (emel, pisahkan dengan koma)", `<textarea name="pengiring" rows="2" ${ro}>${E((o.pengiring || []).join(", "))}</textarea>`)}
-        ${bol ? fld("Tambah guru pengiring", `<select data-i="tambahPengiring"><option value="">Pilih staf…</option>${KK.staff.map((s) => `<option value="${E(s.emel)}">${E(s.nama)}</option>`).join("")}</select>`) : ""}
+        ${fld("Guru pengiring", pilihGuru("pengiring", o.pengiring, { kunci: !bol }))}
         ${fld("Objektif / aktiviti", `<textarea name="aktiviti" rows="2" ${ro}>${E(o.aktiviti || "")}</textarea>`)}
         ${fld("Rumusan / refleksi", `<textarea name="rumusan" rows="3" ${ro}>${E(o.rumusan || "")}</textarea>`)}
         ${fld("Pautan gambar (pilihan)", inp("gambar", (o.gambar || []).join(" "), 'placeholder="Muat naik di bawah atau tampal pautan" ' + ro))}

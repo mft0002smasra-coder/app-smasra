@@ -273,3 +273,5 @@ body:not([data-kk-mode="app"]) .kk-ios-back { display: none !important; }
 .kk-cip button { border: 0; background: transparent; color: inherit; opacity: .7; cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 999px; min-width: 24px; min-height: 24px; }
 .kk-cip button:hover { opacity: 1; background: rgba(255,255,255,.12); }
 .kk-btn.kecil { padding: 5px 12px; font-size: 13px; min-height: 0; }
+.kk-rumah-b { padding: 10px 0 12px; border-bottom: 1px solid var(--garis2); }
+.kk-rumah-b:last-child { border-bottom: 0; }

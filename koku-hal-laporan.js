@@ -145,7 +145,8 @@ PG.tetapan = (el) => {
     const list = $$(".kk-rumah-b", f).map((b) => {
       const h = JSON.parse(JSON.stringify(asal.get(b.dataset.id) || { id: b.dataset.id }));
       h.nama = b.querySelector("[data-r=nama]").value.trim(); h.warna = b.querySelector("[data-r=warna]").value;
-      h.sesi = h.sesi || {}; h.sesi[KK.tahun] = Object.assign({}, rumahSesi(h, KK.tahun), { ketua: b.querySelector("[data-r=ketua]").value.trim().toLowerCase() });
+      const g = b.querySelector(".kk-pg input[type=hidden]");
+      h.sesi = h.sesi || {}; h.sesi[KK.tahun] = Object.assign({}, rumahSesi(h, KK.tahun), { ketua: b.querySelector("[data-r=ketua]").value.trim().toLowerCase(), guru: g ? g.value.split(",").filter(Boolean) : (rumahSesi(h, KK.tahun).guru || []) });
       return h;
     }).filter((h) => h.nama);
     return simpanTetapan({ rumah: list });
@@ -155,7 +156,8 @@ PG.tetapan = (el) => {
   pasangKadLengkap();
   pasangKadSesi();
 };
-const barisRumah = (h, i) => `<div class="kk-rumah-b kk-row" data-id="${E(h.id)}">${fld("Nama", `<input data-r="nama" value="${E(h.nama)}">`)}${fld("Warna", `<input data-r="warna" type="color" value="${E(h.warna || "#22D3EE")}">`, "sempit")}${fld("Ketua rumah (emel)", `<input data-r="ketua" value="${E(h.ketua || "")}">`)}</div>`;
+const barisRumah = (h, i) => `<div class="kk-rumah-b" data-id="${E(h.id)}"><div class="kk-row">${fld("Nama", `<input data-r="nama" value="${E(h.nama)}">`)}${fld("Warna", `<input data-r="warna" type="color" value="${E(h.warna || "#22D3EE")}">`, "sempit")}${fld("Ketua rumah " + KK.tahun, pilihSatuGuru('data-r="ketua"', h.ketua))}</div>
+  ${fld("Guru rumah " + KK.tahun, pilihGuru("guru_" + h.id, h.guru))}</div>`;
 A.tambahRumah = () => { const box = $("#kk-rumah-list"); if (box.querySelector("p")) box.innerHTML = ""; box.insertAdjacentHTML("beforeend", barisRumah({ id: uid(), nama: "", warna: ["#F87171", "#60A5FA", "#34D399", "#FBBF24", "#A78BFA", "#F472B6"][box.children.length % 6] }, box.children.length)); };
 
 async function importFail(file) {

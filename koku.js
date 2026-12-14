@@ -65,6 +65,11 @@ function pilihGuru(name, emel, opts = {}) {
     <input type="hidden" name="${E(name)}" value="${E(L.join(","))}"><div class="kk-pg-c">${cipGuru(L, opts.kunci)}</div>
     ${opts.kunci ? "" : `<select data-a="pgTambah" aria-label="Tambah guru">${pgPilihan(L)}</select>`}</div>`;
 }
+/** Satu guru (dropdown staf). attrs: atribut tambahan untuk <select>, cth. 'name="ketua"' atau 'data-r="ketua"'. */
+function pilihSatuGuru(attrs, emel) {
+  const e = String(emel || "").toLowerCase().trim(), ada = KK.staff.some((s) => s.emel === e);
+  return `<select ${attrs}><option value="">– Pilih guru –</option>${e && !ada ? `<option value="${E(e)}" selected>${E(e)} (tiada dalam staf)</option>` : ""}${stafSusun().map((s) => `<option value="${E(s.emel)}"${s.emel === e ? " selected" : ""}>${E(s.nama)}</option>`).join("")}</select>`;
+}
 const stafSusun = () => KK.staff.slice().sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
 function pgPilihan(L) { return `<option value="">+ Pilih guru…</option>` + stafSusun().filter((s) => !L.includes(s.emel)).map((s) => `<option value="${E(s.emel)}">${E(s.nama)}</option>`).join(""); }
 function cipGuru(L, kunci) {
