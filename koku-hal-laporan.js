@@ -115,10 +115,10 @@ PG.tetapan = (el) => {
         ${fld("Pautan PPD (hantar OPR pertandingan luar)", inp("pautanPPD", s.pautanPPD, 'placeholder="https://… borang atau folder PPD"'))}
         ${fld("Nama pengetua (tandatangan slip)", inp("pengetua", s.pengetua))}<button class="kk-btn pri" type="submit">Simpan</button></form>
       <form class="kk-card" id="kk-t-per"><div class="kk-card-h"><h2>Peranan</h2></div>
-        <p class="kk-dim">Admin App, Pentadbir, Pengetua, PK dan staf berjawatan Kokurikulum sentiasa ada akses penuh. Guru penasihat ditetapkan di setiap unit. Emel dipisahkan dengan koma.</p>
-        ${fld("Penyelaras Koku (akses penuh)" + (KK.P.admin ? "" : " · hanya Admin App boleh ubah"), `<textarea name="penyelaras" rows="2" ${KK.P.admin ? "" : "readonly"}>${E((per.penyelaras || []).join(", "))}</textarea>`)}
-        ${fld("Urus setia sukan (rumah & kejohanan)", `<textarea name="sukan" rows="2">${E((per.sukan || []).join(", "))}</textarea>`)}
-        ${fld("Guru SEGAK", `<textarea name="segak" rows="2">${E((per.segak || []).join(", "))}</textarea>`)}
+        <p class="kk-dim">Admin App, Pentadbir, Pengetua, PK dan staf berjawatan Kokurikulum sentiasa ada akses penuh. Pilih guru daripada senarai staf (DatabaseSTAFF). Guru penasihat ditetapkan di halaman <a href="#/penasihat">Guru penasihat</a>.</p>
+        ${fld("Penyelaras Koku (akses penuh)", pilihGuru("penyelaras", per.penyelaras))}
+        ${fld("Urus setia sukan (rumah & kejohanan)", pilihGuru("sukan", per.sukan))}
+        ${fld("Guru SEGAK", pilihGuru("segak", per.segak))}
         <button class="kk-btn pri" type="submit">Simpan peranan</button></form>
       <form class="kk-card" id="kk-t-rumah"><div class="kk-card-h"><h2>Rumah sukan</h2>${btn("Tambah rumah", "tambahRumah")}</div>
         <div id="kk-rumah-list">${(RH.length ? RH : []).map((h, i) => barisRumah(h, i)).join("") || `<p class="kk-dim">Belum ada rumah.</p>`}</div>

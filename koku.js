@@ -56,6 +56,29 @@ async function apiPost(payload) {
   return j;
 }
 /** Simpan rekod (upsert) dan kemas kini data tempatan. */
+/* ---------------- pemilih guru (dropdown staf + cip) ---------------- */
+/** Medan pilih guru daripada DatabaseSTAFF. Nilai disimpan dalam input tersembunyi `name` (emel, dipisah koma).
+    opts.ketua = nama <select> ketua dalam borang yang sama (dikemas kini automatik); opts.kunci = baca sahaja. */
+function pilihGuru(name, emel, opts = {}) {
+  const L = Array.from(new Set((emel || []).map((e) => String(e).toLowerCase().trim()).filter(Boolean)));
+  return `<div class="kk-pg" data-name="${E(name)}"${opts.ketua ? ` data-ketua="${E(opts.ketua)}"` : ""}${opts.kunci ? " data-kunci" : ""}>
+    <input type="hidden" name="${E(name)}" value="${E(L.join(","))}"><div class="kk-pg-c">${cipGuru(L, opts.kunci)}</div>
+    ${opts.kunci ? "" : `<select data-a="pgTambah" aria-label="Tambah guru">${pgPilihan(L)}</select>`}</div>`;
+}
+const stafSusun = () => KK.staff.slice().sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+function pgPilihan(L) { return `<option value="">+ Pilih guru…</option>` + stafSusun().filter((s) => !L.includes(s.emel)).map((s) => `<option value="${E(s.emel)}">${E(s.nama)}</option>`).join(""); }
+function cipGuru(L, kunci) {
+  return L.map((e) => { const ada = KK.staff.some((s) => s.emel === e); return `<span class="kk-cip${ada ? "" : " x"}" title="${E(e)}">${E(ada ? namaStaf(e) : e)}${kunci ? "" : `<button type="button" data-a="pgBuang" data-e="${E(e)}" aria-label="Buang">✕</button>`}</span>`; }).join("") || `<span class="kk-dim kk-kecil">Belum dipilih</span>`;
+}
+function pgSet(box, L) {
+  box.querySelector("input[type=hidden]").value = L.join(",");
+  box.querySelector(".kk-pg-c").innerHTML = cipGuru(L);
+  const sel = box.querySelector("select[data-a=pgTambah]"); if (sel) sel.innerHTML = pgPilihan(L);
+  const k = box.dataset.ketua && box.closest("form") && box.closest("form").querySelector(`select[name="${box.dataset.ketua}"]`);
+  if (k) { const v = L.includes(k.value) ? k.value : ""; k.innerHTML = `<option value="">–</option>` + L.map((e) => `<option value="${E(e)}"${e === v ? " selected" : ""}>${E(namaStaf(e))}</option>`).join(""); }
+}
+const pgNilai = (box) => box.querySelector("input[type=hidden]").value.split(",").filter(Boolean);
+
 async function simpan(jadual, rekod, mesej) {
   if (!rekod.length) return;
   rekod.forEach((r) => { if (!r.tahun && jadual !== "info") r.tahun = KK.tahun; });
@@ -358,3 +381,7 @@ function cetakHtml(tajuk, badan) {
   if (imgs.length) { let n = imgs.length; imgs.forEach((i) => { i.onload = i.onerror = () => { if (--n === 0) go(); }; }); setTimeout(go, 3000); } else setTimeout(go, 150);
 }
 const kop = () => `<div class="kop"><img src="${E(typeof SCHOOL_LOGO_URL !== "undefined" ? SCHOOL_LOGO_URL : "")}" alt=""><div><b>${E(sekolahNama().toUpperCase())}</b><span>${E((KK.T.sekolah && KK.T.sekolah.alamat) || "")}</span></div></div>`;
+
+/* pemilih guru: pengendali (selepas A & ONCHANGE ditakrif) */
+ONCHANGE.pgTambah = (el) => { if (!el.value) return; const box = el.closest(".kk-pg"), L = pgNilai(box); if (!L.includes(el.value)) L.push(el.value); pgSet(box, L); };
+A.pgBuang = (el) => { const box = el.closest(".kk-pg"); pgSet(box, pgNilai(box).filter((e) => e !== el.dataset.e)); };

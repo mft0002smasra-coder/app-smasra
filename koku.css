@@ -264,3 +264,12 @@ body:not([data-kk-mode="app"]) .kk-ios-back { display: none !important; }
 .kk-jalur { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(251,191,36,.45); background: rgba(251,191,36,.10); line-height: 1.5; font-size: 14px; }
 .kk-jalur-b { display: inline-flex; gap: 8px; margin-left: 8px; flex-wrap: wrap; vertical-align: middle; }
 .kk-hr { border: 0; border-top: 1px solid var(--garis2); margin: 16px 0 10px; }
+
+/* Pemilih guru (dropdown staf + cip) */
+.kk-pg { display: flex; flex-direction: column; gap: 8px; }
+.kk-pg-c { display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; align-items: center; }
+.kk-cip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 999px; background: rgba(34,211,238,.12); border: 1px solid rgba(34,211,238,.35); font-size: 13px; line-height: 1.3; }
+.kk-cip.x { background: rgba(251,113,133,.12); border-color: rgba(251,113,133,.4); }
+.kk-cip button { border: 0; background: transparent; color: inherit; opacity: .7; cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 999px; min-width: 24px; min-height: 24px; }
+.kk-cip button:hover { opacity: 1; background: rgba(255,255,255,.12); }
+.kk-btn.kecil { padding: 5px 12px; font-size: 13px; min-height: 0; }

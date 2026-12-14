@@ -170,10 +170,9 @@ function borangUnit(u) {
   return `<div class="kk-row">${fld("Jenis", selek("jenis", KC.JENIS.map((x) => [x, JN[x]]), u.jenis, undefined, 'data-i="unitJenis"'))}
     ${fld("Aktiviti (senarai PAJSK)", `<select name="aktiviti"><option value="">Lain-lain / tiada dalam senarai</option>${aktOpt(u.jenis, u.aktiviti)}</select>`)}</div>
     ${fld("Nama unit (seperti dipaparkan)", inp("nama", u.nama, 'required placeholder="cth. Kelab Bahasa Arab"'))}
-    ${fld("Guru penasihat (emel, pisahkan dengan koma)", `<textarea name="penasihat" rows="2" placeholder="nama@moe-dl.edu.my">${E((u.penasihat || []).join(", "))}</textarea>`)}
+    ${fld("Guru penasihat", pilihGuru("penasihat", u.penasihat, { ketua: "ketua" }))}
     ${(u.penasihatNama || []).length ? `<p class="kk-dim kk-kecil">Dalam fail import tetapi tiada dalam senarai staf: ${E(u.penasihatNama.join(", "))}</p>` : ""}
     ${fld("Ketua guru penasihat", `<select name="ketua"><option value="">–</option>${(u.penasihat || []).map((e) => `<option value="${E(e)}"${e === u.ketua ? " selected" : ""}>${E(namaStaf(e))}</option>`).join("")}</select>`)}
-    ${fld("Tambah penasihat daripada senarai staf", `<select data-i="tambahPenasihat"><option value="">Pilih staf…</option>${KK.staff.map((s) => `<option value="${E(s.emel)}">${E(s.nama)}</option>`).join("")}</select>`)}
     <div class="kk-row">${fld("Tempat perjumpaan", inp("tempat", u.tempat, 'placeholder="cth. Makmal Sains 1"'))}${fld("Pemantau", inp("pemantau", u.pemantau, 'placeholder="cth. GKMP Sains & Matematik"'))}</div>
     <div class="kk-row">${fld("Kuota ahli (kosong = tiada had)", inp("kuota", u.kuota, 'type="number" min="0"'))}
     ${fld("Tingkatan (kosong = semua)", `<div class="kk-chk">${[1, 2, 3, 4, 5].map((t) => `<label><input type="checkbox" name="t${t}" ${(u.tingkatan || []).includes(t) ? "checked" : ""}> T${t}</label>`).join("")}</div>`)}</div>

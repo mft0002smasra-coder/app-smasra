@@ -178,9 +178,24 @@ PG.penasihat = (el) => {
   const L = KK.D.unit.slice().sort(susunUnit);
   const rows = []; L.forEach((u) => { const p = (u.penasihat || []).slice().sort((a, b) => (b === u.ketua) - (a === u.ketua)), x = u.penasihatNama || []; if (!p.length && !x.length) rows.push([jenisPill(u.jenis), E(u.nama), pill("Belum ditetapkan", "merah"), "", ahliUnit(u.id).length]); else p.map((e) => [E(namaStaf(e)) + (e === u.ketua ? " " + pill("Ketua", "kuning") : ""), E(e)]).concat(x.map((n) => [E(n), pill("Tiada dalam senarai staf", "merah")])).forEach((g, i) => rows.push([i ? "" : jenisPill(u.jenis), i ? "" : `<a href="#/unit?id=${E(u.id)}">${E(u.nama)}</a>${u.tempat ? `<br><small class="kk-dim">${E(u.tempat)}</small>` : ""}`, g[0], g[1], i ? "" : ahliUnit(u.id).length])); });
   const guru = new Set(L.flatMap((u) => u.penasihat || []));
-  el.innerHTML = hdr("UTAMA", "Guru penasihat " + KK.tahun, "Senarai guru penasihat setiap unit. Ditetapkan oleh penyelaras melalui Sunting unit.", btn("Eksport Excel", "eksportPenasihat") + btnP("Cetak", "cetakPenasihat")) +
+  const ed = isPny();
+  if (ed) { let i = -1; L.forEach((u) => { const n = Math.max(1, (u.penasihat || []).length + (u.penasihatNama || []).length); i += 1; rows[i].push(`<button type="button" class="kk-btn kecil" data-a="suntingPenasihat" data-id="${E(u.id)}">Sunting</button>`); for (let k = 1; k < n; k++) rows[++i].push(""); }); }
+  el.innerHTML = hdr("UTAMA", "Guru penasihat " + KK.tahun, ed ? "Tekan Sunting untuk memilih guru penasihat dan ketua setiap unit daripada senarai staf." : "Senarai guru penasihat setiap unit.", btn("Eksport Excel", "eksportPenasihat") + btnP("Cetak", "cetakPenasihat")) +
     kpis([["Guru penasihat", guru.size, "#22D3EE"], ["Unit", L.length, "#A78BFA"], ["Unit tanpa penasihat", L.filter((u) => !(u.penasihat || []).length).length, "#FB7185"]]) +
-    tcard(null, ["Jenis", "Unit", "Guru penasihat", "Emel", "Ahli"], rows, { min: 720, c: [4], kosong: "Belum ada unit." });
+    tcard(null, ["Jenis", "Unit", "Guru penasihat", "Emel", "Ahli"].concat(ed ? [""] : []), rows, { min: 720, c: [4], kosong: "Belum ada unit." });
+};
+A.suntingPenasihat = (el) => {
+  if (!isPny()) return;
+  const u = KK.D.unit.find((x) => x.id === el.dataset.id); if (!u) return;
+  const x = u.penasihatNama || [];
+  modal("Guru penasihat · " + u.nama, `${fld("Guru penasihat", pilihGuru("penasihat", u.penasihat, { ketua: "ketua" }))}
+    ${fld("Ketua guru penasihat", `<select name="ketua"><option value="">–</option>${(u.penasihat || []).map((e) => `<option value="${E(e)}"${e === u.ketua ? " selected" : ""}>${E(namaStaf(e))}</option>`).join("")}</select>`)}
+    ${x.length ? `<div class="kk-chk"><p class="kk-dim kk-kecil" style="width:100%">Nama daripada fail import yang tiada dalam senarai staf (tanda untuk kekalkan):</p>${x.map((n, i) => `<label><input type="checkbox" name="nx${i}" checked> ${E(n)}</label>`).join("")}</div>` : ""}`, async (f) => {
+    const d = Object.fromEntries(new FormData(f)), pen = String(d.penasihat || "").split(",").filter(Boolean);
+    const rek = Object.assign({}, u, { penasihat: pen, ketua: pen.includes(d.ketua) ? d.ketua : "", penasihatNama: x.filter((n, i) => d["nx" + i]) });
+    delete rek.dikemaskini; delete rek.oleh;
+    await simpan("unit", [rek], "Guru penasihat " + u.nama + " dikemas kini."); render();
+  });
 };
 A.cetakPenasihat = () => { const L = KK.D.unit.slice().sort(susunUnit); let n = 0;
   cetakHtml("Guru penasihat", `<div class="hal">${kop()}<h1>SENARAI GURU PENASIHAT KOKURIKULUM ${KK.tahun}</h1><table><thead><tr><th>Bil</th><th>Jenis</th><th>Unit</th><th>Guru penasihat</th><th class="c">Ahli</th></tr></thead><tbody>${L.map((u) => `<tr><td class="c">${++n}</td><td>${E(JN[u.jenis])}</td><td>${E(u.nama)}</td><td>${E((u.penasihat || []).slice().sort((a, b) => (b === u.ketua) - (a === u.ketua)).map((e) => namaStaf(e) + (e === u.ketua ? " (Ketua)" : "")).concat(u.penasihatNama || []).join(", ") || "–")}</td><td class="c">${ahliUnit(u.id).length}</td></tr>`).join("")}</tbody></table></div>`); };
