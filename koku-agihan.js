@@ -93,12 +93,7 @@ function kadAgihan() {
     <div class="kk-row">${fld("Data dalam fail ini untuk sesi", `<input type="number" id="kk-ag-tahun" value="${t}">`)}
       <button type="button" class="kk-btn" data-a="tapakAgihan">Muat turun tapak data</button>
       <label class="kk-btn pri kk-file">Muat naik fail agihan<input type="file" id="kk-ag-fail" accept=".xlsx,.xls" hidden></label></div>
-    <div id="kk-ag-pra"></div></section>
-  <section class="kk-card"><div class="kk-card-h"><h2>Bawa unit & ahli ke sesi baharu</h2></div>
-    <p class="kk-dim">Salin unit (berserta guru penasihat & kuota) dan keahlian murid sesi ${t} ke sesi ${t + 1}. Murid kekal dalam unit yang sama dan naik satu tingkatan apabila Guru Data Murid mengemas kini kelas. Rumah sukan kekal. Rekod sedia ada dalam sesi ${t + 1} tidak ditimpa.</p>
-    ${fld("Salin murid yang kini berada di (tingkatan dalam Data Murid)", `<div class="kk-chk">${[1, 2, 3, 4, 5, 6].map((x) => `<label><input type="checkbox" name="ss${x}" ${x <= 4 ? "checked" : ""}> T${x}</label>`).join("")}</div>`)}
-    <p class="kk-dim kk-kecil">Lalai: T1–T4 (menjadi T2–T5). Tingkatan 5 dan 6 tidak disalin. Tingkatan 1 dan 6 sesi baharu dibiarkan kosong sehingga Guru Data Murid memuat naik murid baharu.</p>
-    <button type="button" class="kk-btn pri" data-a="salinSesi">Salin ke sesi ${t + 1}</button></section>`;
+    <div id="kk-ag-pra"></div></section>`;
 }
 
 A.tapakAgihan = async () => {
@@ -166,10 +161,10 @@ async function sediaUnit(tahun, unitSesi, keperluan) {
   return peta;
 }
 async function dataSesi(tahun) {
-  if (+tahun === +KK.tahun) return { unit: KK.D.unit, ahli: KK.D.ahli };
+  if (+tahun === +KK.tahun) return KK.D;
   const j = await apiGet({ action: "muat", emel: KK.user.email, tahun });
   if (!j.ok) throw new Error(j.message || "Gagal memuatkan sesi " + tahun);
-  return { unit: j.data.unit || [], ahli: j.data.ahli || [] };
+  return Object.assign({ unit: [], ahli: [], murid: [], org: [] }, j.data || {});
 }
 async function simpanAhliSesi(tahun, senarai, ganti) {
   // senarai: [{ murid, jenis, unit }]

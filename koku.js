@@ -11,7 +11,7 @@ const KK = {
   T: {}, murid: [], staff: [], D: {}, P: {}, kira: new Map(), muridMap: new Map(), unitMap: new Map(),
   route: "", q: {}, busy: false, xlsxReady: false
 };
-const KK_JADUAL = ["unit", "ahli", "perjumpaan", "pencapaian", "ekstra", "program", "segak", "info", "acara", "keputusan", "pilihan", "gpa", "bukti", "org"];
+const KK_JADUAL = ["unit", "ahli", "perjumpaan", "pencapaian", "ekstra", "program", "segak", "info", "acara", "keputusan", "pilihan", "gpa", "bukti", "org", "murid"];
 
 /* ---------------- utiliti ---------------- */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -92,11 +92,13 @@ function susunIndeks() {
 async function muatData(tahun) {
   const j = await apiGet({ action: "muat", emel: KK.user.email, tahun: tahun || "" });
   if (!j.ok) throw new Error(j.message || "Gagal memuatkan data.");
-  KK.tahun = +j.tahun; KK.T = j.tetapan || {}; KK.murid = j.murid || []; KK.staff = j.staff || []; KK.P = j.peranan || {};
+  KK.tahun = +j.tahun; KK.T = j.tetapan || {}; KK.muridDB = j.murid || []; KK.staff = j.staff || []; KK.P = j.peranan || {};
   KK.D = {}; KK_JADUAL.forEach((k) => { KK.D[k] = (j.data && j.data[k]) || []; });
+  pilihMuridSesi();   // senarai murid ikut sesi (koku-sesi.js)
   KK.murid.forEach((m) => { m.t = ting(m.kelas); });
   KK.murid.sort((a, b) => a.t - b.t || a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama));
   susunIndeks();
+  setTimeout(segerakMuridSesi, 1500);
 }
 
 /* ---------------- peranan ---------------- */
@@ -110,11 +112,13 @@ function susunUnit(a, b) { return KC.JENIS.indexOf(a.jenis) - KC.JENIS.indexOf(b
 const ahliUnit = (uid) => (KK.D.ahli || []).filter((a) => a.unit === uid && +a.tahun === +KK.tahun).map((a) => Object.assign({ m: KK.muridMap.get(a.murid) || { k: a.murid, nama: a.murid, kelas: "?", t: 0 } }, a)).sort((x, y) => x.m.t - y.m.t || x.m.kelas.localeCompare(y.m.kelas) || x.m.nama.localeCompare(y.m.nama));
 const ahliMurid = (k, j) => (KK.D.ahli || []).find((a) => a.murid === k && a.jenis === j && +a.tahun === +KK.tahun);
 const namaStaf = (e) => { const s = KK.staff.find((x) => x.emel === String(e).toLowerCase()); return s ? s.nama : e; };
-const rumahList = () => (KK.T.rumah && KK.T.rumah.length ? KK.T.rumah : []);
+const rumahList = () => (KK.T.rumah || []).map((h) => Object.assign({}, h, rumahSesi(h, KK.tahun)));   // guru/ketua ikut sesi
 const rumahOf = (k) => { const i = (KK.D.info || []).find((x) => x.murid === k); return i ? i.rumah || "" : ""; };
 const rumahObj = (id) => rumahList().find((r) => r.id === id);
 const kelasList = () => Array.from(new Set(KK.murid.map((m) => m.kelas)));
 const sekolahNama = () => (KK.T.sekolah && KK.T.sekolah.nama) || "SM Arab (JAIM) Al-Asyraf";
+
+const senaraiSesi = () => Array.from(new Set([KK.tahun, KK.tahun - 1, KK.tahun + 1, new Date().getFullYear(), new Date().getFullYear() + 1].concat((KK.D.gpa || []).map((g) => +g.tahun)))).filter(Boolean).sort((a, b) => b - a);
 
 /* ---------------- menu & halaman ---------------- */
 const MENU = [
@@ -138,7 +142,7 @@ function pergi(r, q) { const s = q ? "?" + new URLSearchParams(q) : ""; if (loca
 
 function layout() {
   const root = $("#kk-root");
-  const tahunAda = Array.from(new Set([KK.tahun, new Date().getFullYear(), new Date().getFullYear() + 1].concat((KK.D.gpa || []).map((g) => +g.tahun)))).filter(Boolean).sort((a, b) => b - a);
+  const tahunAda = senaraiSesi();
   const peranan = KK.P.admin ? "Admin App" : isPny() ? "Penyelaras / Pentadbir" : unitSaya().length ? "Guru penasihat" : isSukan() ? "Urus setia sukan" : "Staf (lihat)";
   root.innerHTML = `
   <div class="kk">
@@ -160,7 +164,7 @@ function layout() {
   </div>`;
   $("#kk-tahun").addEventListener("change", async (e) => {
     const t = e.target.value; $("#kk-page").innerHTML = `<div class="kk-empty">Memuatkan sesi ${E(t)}…</div>`;
-    try { await muatData(t); render(); } catch (err) { toast(err.message); }
+    try { await muatData(t); e.target.innerHTML = opt(senaraiSesi(), KK.tahun); render(); } catch (err) { toast(err.message); }
   });
 }
 
@@ -172,7 +176,7 @@ function render() {
   const bk = $("#kk-ios-back"); if (bk) bk.hidden = KK.route === "saya";
   document.body.classList.remove("kk-menu-on");
   const el = $("#kk-page");
-  try { PG[KK.route](el); } catch (err) { console.error(err); el.innerHTML = `<div class="kk-empty">Ralat memaparkan halaman: ${E(err.message)}</div>`; }
+  try { PG[KK.route](el); el.insertAdjacentHTML("afterbegin", jalurSesi()); } catch (err) { console.error(err); el.innerHTML = `<div class="kk-empty">Ralat memaparkan halaman: ${E(err.message)}</div>`; }
   el.scrollTop = 0; window.scrollTo(0, 0);
 }
 

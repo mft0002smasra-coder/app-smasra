@@ -151,13 +151,13 @@ A.sahLengkap = async (el) => {
     rek.forEach((r) => { delete r.dikemaskini; delete r.oleh; });
     for (let i = 0; i < rek.length; i += 200) await apiPost({ action: "simpan", jadual: "unit", rekod: rek.slice(i, i + 200) });
     // 2. rumah sukan (tetapan, berkongsi semua sesi)
-    const RH = rumahList().map((h) => Object.assign({}, h)); let ubahRumah = false;
+    const RH = (KK.T.rumah || []).map((h) => JSON.parse(JSON.stringify(h))); let ubahRumah = false;
     D.unit.filter((u) => u.jenis === "rumah").forEach((u) => {
       const g = emelGuru(u), k = kanonRumah(u.nama);
       let h = u.ada ? RH.find((x) => x.id === u.ada.id) : null;
       if (!h) { h = { id: uid(), nama: k.nama, warna: k.warna }; RH.push(h); }
-      if (g.ketua) h.ketua = g.ketua.emel;
-      h.guru = ganti ? g.emel : Array.from(new Set((h.guru || []).concat(g.emel)));
+      const lama = rumahSesi(h, tahun); h.sesi = h.sesi || {};
+      h.sesi[tahun] = { ketua: g.ketua ? g.ketua.emel : (lama.ketua || ""), guru: ganti ? g.emel : Array.from(new Set((lama.guru || []).concat(g.emel))) };
       if (u.tempat) h.tempat = u.tempat;
       ubahRumah = true;
     });

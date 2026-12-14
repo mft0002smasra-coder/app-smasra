@@ -127,6 +127,7 @@ PG.tetapan = (el) => {
         <div class="kk-row">${fld("Emas", inp("emas", mata.emas, 'type="number" min="0"'))}${fld("Perak", inp("perak", mata.perak, 'type="number" min="0"'))}${fld("Gangsa", inp("gangsa", mata.gangsa, 'type="number" min="0"'))}</div>
         ${fld("Merentas desa (kedudukan 1, 2, 3 …)", inp("md", (mata.md || []).join(", ")))}<button class="kk-btn pri" type="submit">Simpan mata</button></form>
     </div>
+    ${kadSesi()}
     ${kadAgihan()}
     ${kadLengkap()}
     <section class="kk-card"><div class="kk-card-h"><h2>Import lain (IDME / sistem lama)</h2></div>
@@ -135,16 +136,23 @@ PG.tetapan = (el) => {
       <div id="kk-imp-pra"></div></section>`;
   const simpanBorang = (id, fn) => { $(id).onsubmit = async (e) => { e.preventDefault(); try { await fn(Object.fromEntries(new FormData(e.target)), e.target); render(); } catch (err) { toast(err.message, 5000); } }; };
   const emel = (t) => String(t || "").split(/[\s,;]+/).map((x) => x.toLowerCase().trim()).filter(Boolean);
-  simpanBorang("#kk-t-sek", (d) => simpanTetapan({ sekolah: { nama: d.nama, alamat: d.alamat, sesi: +d.sesi || KK.tahun, masaKoku: d.masaKoku, pengetua: d.pengetua, pautanPPD: /^https:\/\//.test(d.pautanPPD || "") ? d.pautanPPD : "" } }));
+  simpanBorang("#kk-t-sek", (d) => simpanTetapan({ sekolah: { tahunMurid: (KK.T.sekolah || {}).tahunMurid || "", nama: d.nama, alamat: d.alamat, sesi: +d.sesi || KK.tahun, masaKoku: d.masaKoku, pengetua: d.pengetua, pautanPPD: /^https:\/\//.test(d.pautanPPD || "") ? d.pautanPPD : "" } }));
   simpanBorang("#kk-t-per", (d) => simpanTetapan({ peranan: { penyelaras: emel(d.penyelaras), sukan: emel(d.sukan), segak: emel(d.segak) } }));
   simpanBorang("#kk-t-mata", (d) => simpanTetapan({ mata: { emas: +d.emas || 0, perak: +d.perak || 0, gangsa: +d.gangsa || 0, md: String(d.md).split(/[\s,]+/).filter(Boolean).map(Number) } }));
   simpanBorang("#kk-t-rumah", (d, f) => {
-    const list = $$(".kk-rumah-b", f).map((b) => ({ id: b.dataset.id, nama: b.querySelector("[data-r=nama]").value.trim(), warna: b.querySelector("[data-r=warna]").value, ketua: b.querySelector("[data-r=ketua]").value.trim().toLowerCase() })).filter((h) => h.nama);
+    const asal = new Map((KK.T.rumah || []).map((h) => [h.id, h]));
+    const list = $$(".kk-rumah-b", f).map((b) => {
+      const h = JSON.parse(JSON.stringify(asal.get(b.dataset.id) || { id: b.dataset.id }));
+      h.nama = b.querySelector("[data-r=nama]").value.trim(); h.warna = b.querySelector("[data-r=warna]").value;
+      h.sesi = h.sesi || {}; h.sesi[KK.tahun] = Object.assign({}, rumahSesi(h, KK.tahun), { ketua: b.querySelector("[data-r=ketua]").value.trim().toLowerCase() });
+      return h;
+    }).filter((h) => h.nama);
     return simpanTetapan({ rumah: list });
   });
   $("#kk-imp-fail").onchange = (e) => importFail(e.target.files[0]).catch((err) => toast(err.message, 6000));
   $("#kk-ag-fail").onchange = (e) => { prosesAgihan(e.target.files[0]).catch((err) => toast(err.message, 6000)); e.target.value = ""; };
   pasangKadLengkap();
+  pasangKadSesi();
 };
 const barisRumah = (h, i) => `<div class="kk-rumah-b kk-row" data-id="${E(h.id)}">${fld("Nama", `<input data-r="nama" value="${E(h.nama)}">`)}${fld("Warna", `<input data-r="warna" type="color" value="${E(h.warna || "#22D3EE")}">`, "sempit")}${fld("Ketua rumah (emel)", `<input data-r="ketua" value="${E(h.ketua || "")}">`)}</div>`;
 A.tambahRumah = () => { const box = $("#kk-rumah-list"); if (box.querySelector("p")) box.innerHTML = ""; box.insertAdjacentHTML("beforeend", barisRumah({ id: uid(), nama: "", warna: ["#F87171", "#60A5FA", "#34D399", "#FBBF24", "#A78BFA", "#F472B6"][box.children.length % 6] }, box.children.length)); };

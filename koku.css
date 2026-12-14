@@ -261,3 +261,6 @@ body:not([data-kk-mode="app"]) .kk-ios-back { display: none !important; }
 .kk-sub { font-size: 14px; margin: 14px 0 6px; }
 .kk-ol { margin: 0 0 6px; padding-left: 22px; line-height: 1.6; }
 .kk-ol li { margin: 2px 0; }
+.kk-jalur { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(251,191,36,.45); background: rgba(251,191,36,.10); line-height: 1.5; font-size: 14px; }
+.kk-jalur-b { display: inline-flex; gap: 8px; margin-left: 8px; flex-wrap: wrap; vertical-align: middle; }
+.kk-hr { border: 0; border-top: 1px solid var(--garis2); margin: 16px 0 10px; }

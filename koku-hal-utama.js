@@ -86,7 +86,7 @@ PG.murid = (el) => {
     (() => { const h = rumahObj(rumahOf(r.murid.k)); return h ? `<span class="kk-dotl"><i class="kk-dot" style="background:${E(h.warna)}"></i>${E(h.nama)}</span>` : "–"; })(),
     r.tl ? pill("TL", "kelabu") : `<b>${f2(r.gpa)}</b>`], { _a: "profilMurid", _id: r.murid.k }));
   const tingList = Array.from(new Set(KK.murid.map((m) => m.t))).filter(Boolean).sort().map((t) => [t, "Tingkatan " + t]);
-  el.innerHTML = hdr("UTAMA", "Data murid", "Senarai murid dibaca terus daripada <b>Data Murid app-smasra</b>. Untuk menukar nama atau kelas, kemas kini di modul Data Murid.", btn("Cetak senarai", "cetakMurid") + btn("Eksport Excel", "eksportMurid")) +
+  el.innerHTML = hdr("UTAMA", "Data murid " + KK.tahun, KK.sumberMurid === "db" ? "Senarai murid dibaca terus daripada <b>Data Murid app-smasra</b> (sesi " + KK.tahun + "). Untuk menukar nama atau kelas, kemas kini di modul Data Murid." : KK.sumberMurid === "simpan" ? "Senarai murid <b>sesi " + KK.tahun + "</b> yang tersimpan (kelas pada sesi itu). Boleh dikemas kini di Tetapan &rarr; Sesi & senarai murid." : "Senarai murid <b>anggaran</b> bagi sesi " + KK.tahun + ".", btn("Cetak senarai", "cetakMurid") + btn("Eksport Excel", "eksportMurid")) +
     kpis([["Jumlah murid", KK.murid.length, "#22D3EE"], ["Lengkap 3 unit", R.filter((r) => r.lengkap).length, "#34D399"], ["Kurang unit", R.filter((r) => !r.lengkap).length, "#FBBF24"], ["Tiada No. KP", KK.murid.filter((m) => !m.kp).length, "#FB7185", "semak di Data Murid"]]) +
     `<form class="kk-tapis" data-tapis="murid">
       ${fld("Tingkatan", selek("ting", tingList, q.ting, "Semua"))}
