@@ -128,6 +128,7 @@ PG.tetapan = (el) => {
         ${fld("Merentas desa (kedudukan 1, 2, 3 …)", inp("md", (mata.md || []).join(", ")))}<button class="kk-btn pri" type="submit">Simpan mata</button></form>
     </div>
     ${kadSesi()}
+    ${kadPadamSesi()}
     ${kadAgihan()}
     ${kadLengkap()}
     <section class="kk-card"><div class="kk-card-h"><h2>Import lain (IDME / sistem lama)</h2></div>

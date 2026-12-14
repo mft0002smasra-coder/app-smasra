@@ -169,3 +169,35 @@ A.sediakanSesi = (el) => {
     toast(`Sesi ${ke} disediakan: ${lap.join(", ")}. Tukar Sesi di atas untuk melihatnya.`, 9000);
   }, "Sediakan");
 };
+
+/* ---------- padam semua data satu sesi (Admin App sahaja) ---------- */
+const JADUAL_SESI = KK_JADUAL.filter((j) => !["info", "gpa", "unit"].includes(j)).concat(["unit"]);   // unit terakhir (pelayan menolak buang unit yang masih ada ahli)   // info (rumah murid) & gpa dikongsi semua sesi
+function kadPadamSesi() {
+  if (!KK.P.admin) return "";
+  const pil = senaraiSesi();
+  return `<section class="kk-card" id="kk-padam-sesi"><div class="kk-card-h"><h2>Padam data satu sesi</h2></div>
+    <p class="kk-dim">Untuk Admin App. Membuang <b>semua</b> rekod sesi yang dipilih: senarai murid, unit, keahlian, perjumpaan, pencapaian, program, SEGAK, sukan tahunan, pilihan, bukti dan organisasi, serta guru rumah sukan sesi itu. Rumah sukan murid dan GPA terkumpul tidak disentuh. Tindakan ini tidak boleh dibatalkan.</p>
+    <div class="kk-row">${fld("Sesi", `<select id="kk-ps-tahun">${opt(pil, KK.tahun + 1 <= Math.max(...pil) ? KK.tahun + 1 : KK.tahun)}</select>`)}
+      <button type="button" class="kk-btn bahaya" data-a="padamSesi">Semak & padam</button></div></section>`;
+}
+A.padamSesi = async () => {
+  const tahun = +$("#kk-ps-tahun").value; if (!tahun) return;
+  toast("Menyemak data sesi " + tahun + "…");
+  const S = await dataSesi(tahun), bil = {};
+  JADUAL_SESI.forEach((j) => { bil[j] = (S[j] || []).filter((r) => +r.tahun === tahun).length; });
+  const jum = Object.values(bil).reduce((a, b) => a + b, 0);
+  const RH = (KK.T.rumah || []).filter((h) => h.sesi && h.sesi[tahun]).length;
+  if (!jum && !RH) return toast("Tiada data dalam sesi " + tahun + ".");
+  const senarai = Object.keys(bil).filter((j) => bil[j]).map((j) => `${E(j)}: <b>${bil[j]}</b>`).join(" &middot; ");
+  modal("Padam data sesi " + tahun, `<p class="kk-p">Rekod yang akan dibuang:<br>${senarai || "–"}${RH ? ` &middot; guru rumah: <b>${RH}</b> rumah` : ""}</p>
+    <p class="kk-p">Taip <b>${tahun}</b> untuk mengesahkan.</p>${fld("Sahkan", `<input name="sah" autocomplete="off" inputmode="numeric">`)}`, async (f) => {
+    if (String(f.querySelector("[name=sah]").value).trim() !== String(tahun)) throw new Error("Taip " + tahun + " untuk mengesahkan.");
+    for (const j of JADUAL_SESI) {
+      const ids = (S[j] || []).filter((r) => +r.tahun === tahun).map((r) => r.id);
+      for (let i = 0; i < ids.length; i += 500) await apiPost({ action: "buang", jadual: j, ids: ids.slice(i, i + 500) });
+    }
+    if (RH) { const R = (KK.T.rumah || []).map((h) => { const x = JSON.parse(JSON.stringify(h)); if (x.sesi) delete x.sesi[tahun]; return x; }); await apiPost({ action: "simpanTetapan", tetapan: { rumah: R } }); KK.T.rumah = R; }
+    await muatData(KK.tahun); render();
+    toast(`Data sesi ${tahun} dipadam (${jum} rekod).`, 7000);
+  }, { simpan: "Padam sesi " + tahun });
+};
