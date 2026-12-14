@@ -11,7 +11,7 @@ const KK = {
   T: {}, murid: [], staff: [], D: {}, P: {}, kira: new Map(), muridMap: new Map(), unitMap: new Map(),
   route: "", q: {}, busy: false, xlsxReady: false
 };
-const KK_JADUAL = ["unit", "ahli", "perjumpaan", "pencapaian", "ekstra", "program", "segak", "info", "acara", "keputusan", "pilihan", "gpa", "bukti"];
+const KK_JADUAL = ["unit", "ahli", "perjumpaan", "pencapaian", "ekstra", "program", "segak", "info", "acara", "keputusan", "pilihan", "gpa", "bukti", "org"];
 
 /* ---------------- utiliti ---------------- */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -118,7 +118,7 @@ const sekolahNama = () => (KK.T.sekolah && KK.T.sekolah.nama) || "SM Arab (JAIM)
 
 /* ---------------- menu & halaman ---------------- */
 const MENU = [
-  ["UTAMA", [["saya", "Koku saya"], ["dashboard", "Dashboard"], ["murid", "Data murid"], ["unit", "Unit & keahlian"], ["penasihat", "Guru penasihat"], ["pilihan", "Pemilihan koku"]]],
+  ["UTAMA", [["saya", "Koku saya"], ["dashboard", "Dashboard"], ["murid", "Data murid"], ["unit", "Unit & keahlian"], ["penasihat", "Guru penasihat"], ["organisasi", "Organisasi koku"], ["pilihan", "Pemilihan koku"]]],
   ["AKTIVITI", [["perjumpaan", "Perjumpaan & kehadiran"], ["oprluar", "OPR pertandingan luar"], ["program", "Program & kalendar"], ["pencapaian", "Pencapaian & pertandingan"], ["jawatan", "Jawatan & pelibatan"]]],
   ["PENTAKSIRAN", [["pajsk", "Markah PAJSK"], ["gpa", "GPA, CGPA & merit 10%"], ["segak", "SEGAK & BMI"], ["bukti", "Sijil & bukti"]]],
   ["SUKAN", [["rumah", "Rumah sukan"], ["olahraga", "Olahraga"], ["md", "Merentas desa"], ["pingat", "Pungutan pingat"]]],

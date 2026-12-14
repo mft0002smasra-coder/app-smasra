@@ -252,3 +252,12 @@ body:not([data-kk-mode="app"]) .kk-ios-back { display: none !important; }
 .kk-ag-j { background: var(--medan); border-radius: 14px; padding: 12px 14px; }
 .kk-ag-j > b { display: block; margin-bottom: 4px; font-family: Poppins, sans-serif; }
 .kk-pra details summary { cursor: pointer; }
+
+/* Organisasi koku */
+.kk-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
+.kk-tabs a { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--garis2); color: inherit; text-decoration: none; font-weight: 600; font-size: 14px; }
+.kk-tabs a small { opacity: .6; margin-left: 4px; }
+.kk-tabs a.on { background: var(--cy); border-color: var(--cy); color: #04131c; }
+.kk-sub { font-size: 14px; margin: 14px 0 6px; }
+.kk-ol { margin: 0 0 6px; padding-left: 22px; line-height: 1.6; }
+.kk-ol li { margin: 2px 0; }

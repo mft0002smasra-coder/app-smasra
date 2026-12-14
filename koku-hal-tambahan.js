@@ -176,14 +176,14 @@ A.eksportSemuaUnit = async () => {
 };
 PG.penasihat = (el) => {
   const L = KK.D.unit.slice().sort(susunUnit);
-  const rows = []; L.forEach((u) => { const p = u.penasihat || []; if (!p.length) rows.push([jenisPill(u.jenis), E(u.nama), pill("Belum ditetapkan", "merah"), "", ahliUnit(u.id).length]); else p.forEach((e, i) => rows.push([i ? "" : jenisPill(u.jenis), i ? "" : `<a href="#/unit?id=${E(u.id)}">${E(u.nama)}</a>`, E(namaStaf(e)), E(e), i ? "" : ahliUnit(u.id).length])); });
+  const rows = []; L.forEach((u) => { const p = (u.penasihat || []).slice().sort((a, b) => (b === u.ketua) - (a === u.ketua)), x = u.penasihatNama || []; if (!p.length && !x.length) rows.push([jenisPill(u.jenis), E(u.nama), pill("Belum ditetapkan", "merah"), "", ahliUnit(u.id).length]); else p.map((e) => [E(namaStaf(e)) + (e === u.ketua ? " " + pill("Ketua", "kuning") : ""), E(e)]).concat(x.map((n) => [E(n), pill("Tiada dalam senarai staf", "merah")])).forEach((g, i) => rows.push([i ? "" : jenisPill(u.jenis), i ? "" : `<a href="#/unit?id=${E(u.id)}">${E(u.nama)}</a>${u.tempat ? `<br><small class="kk-dim">${E(u.tempat)}</small>` : ""}`, g[0], g[1], i ? "" : ahliUnit(u.id).length])); });
   const guru = new Set(L.flatMap((u) => u.penasihat || []));
   el.innerHTML = hdr("UTAMA", "Guru penasihat " + KK.tahun, "Senarai guru penasihat setiap unit. Ditetapkan oleh penyelaras melalui Sunting unit.", btn("Eksport Excel", "eksportPenasihat") + btnP("Cetak", "cetakPenasihat")) +
     kpis([["Guru penasihat", guru.size, "#22D3EE"], ["Unit", L.length, "#A78BFA"], ["Unit tanpa penasihat", L.filter((u) => !(u.penasihat || []).length).length, "#FB7185"]]) +
     tcard(null, ["Jenis", "Unit", "Guru penasihat", "Emel", "Ahli"], rows, { min: 720, c: [4], kosong: "Belum ada unit." });
 };
 A.cetakPenasihat = () => { const L = KK.D.unit.slice().sort(susunUnit); let n = 0;
-  cetakHtml("Guru penasihat", `<div class="hal">${kop()}<h1>SENARAI GURU PENASIHAT KOKURIKULUM ${KK.tahun}</h1><table><thead><tr><th>Bil</th><th>Jenis</th><th>Unit</th><th>Guru penasihat</th><th class="c">Ahli</th></tr></thead><tbody>${L.map((u) => `<tr><td class="c">${++n}</td><td>${E(JN[u.jenis])}</td><td>${E(u.nama)}</td><td>${E((u.penasihat || []).map(namaStaf).join(", ") || "–")}</td><td class="c">${ahliUnit(u.id).length}</td></tr>`).join("")}</tbody></table></div>`); };
+  cetakHtml("Guru penasihat", `<div class="hal">${kop()}<h1>SENARAI GURU PENASIHAT KOKURIKULUM ${KK.tahun}</h1><table><thead><tr><th>Bil</th><th>Jenis</th><th>Unit</th><th>Guru penasihat</th><th class="c">Ahli</th></tr></thead><tbody>${L.map((u) => `<tr><td class="c">${++n}</td><td>${E(JN[u.jenis])}</td><td>${E(u.nama)}</td><td>${E((u.penasihat || []).slice().sort((a, b) => (b === u.ketua) - (a === u.ketua)).map((e) => namaStaf(e) + (e === u.ketua ? " (Ketua)" : "")).concat(u.penasihatNama || []).join(", ") || "–")}</td><td class="c">${ahliUnit(u.id).length}</td></tr>`).join("")}</tbody></table></div>`); };
 A.eksportPenasihat = async () => eksportExcel("Guru penasihat koku " + KK.tahun, "Penasihat", [["Jenis", "Unit", "Guru penasihat", "Emel", "Bil ahli"]].concat(KK.D.unit.slice().sort(susunUnit).flatMap((u) => ((u.penasihat || []).length ? u.penasihat : [""]).map((e) => [JN[u.jenis], u.nama, e ? namaStaf(e) : "", e, ahliUnit(u.id).length]))));
 
 /* ====================== LAPORAN SEGAK ====================== */

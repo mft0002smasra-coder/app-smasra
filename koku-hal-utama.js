@@ -171,7 +171,10 @@ function borangUnit(u) {
     ${fld("Aktiviti (senarai PAJSK)", `<select name="aktiviti"><option value="">Lain-lain / tiada dalam senarai</option>${aktOpt(u.jenis, u.aktiviti)}</select>`)}</div>
     ${fld("Nama unit (seperti dipaparkan)", inp("nama", u.nama, 'required placeholder="cth. Kelab Bahasa Arab"'))}
     ${fld("Guru penasihat (emel, pisahkan dengan koma)", `<textarea name="penasihat" rows="2" placeholder="nama@moe-dl.edu.my">${E((u.penasihat || []).join(", "))}</textarea>`)}
+    ${(u.penasihatNama || []).length ? `<p class="kk-dim kk-kecil">Dalam fail import tetapi tiada dalam senarai staf: ${E(u.penasihatNama.join(", "))}</p>` : ""}
+    ${fld("Ketua guru penasihat", `<select name="ketua"><option value="">–</option>${(u.penasihat || []).map((e) => `<option value="${E(e)}"${e === u.ketua ? " selected" : ""}>${E(namaStaf(e))}</option>`).join("")}</select>`)}
     ${fld("Tambah penasihat daripada senarai staf", `<select data-i="tambahPenasihat"><option value="">Pilih staf…</option>${KK.staff.map((s) => `<option value="${E(s.emel)}">${E(s.nama)}</option>`).join("")}</select>`)}
+    <div class="kk-row">${fld("Tempat perjumpaan", inp("tempat", u.tempat, 'placeholder="cth. Makmal Sains 1"'))}${fld("Pemantau", inp("pemantau", u.pemantau, 'placeholder="cth. GKMP Sains & Matematik"'))}</div>
     <div class="kk-row">${fld("Kuota ahli (kosong = tiada had)", inp("kuota", u.kuota, 'type="number" min="0"'))}
     ${fld("Tingkatan (kosong = semua)", `<div class="kk-chk">${[1, 2, 3, 4, 5].map((t) => `<label><input type="checkbox" name="t${t}" ${(u.tingkatan || []).includes(t) ? "checked" : ""}> T${t}</label>`).join("")}</div>`)}</div>
     <div class="kk-chk"><label><input type="checkbox" name="aktif" ${u.aktif !== false ? "checked" : ""}> Unit aktif</label><label><input type="checkbox" name="bukaPilihan" ${u.bukaPilihan !== false ? "checked" : ""}> Dibuka untuk pemilihan murid</label></div>`;
@@ -194,6 +197,7 @@ function bacaBorangUnit(f, lama) {
   if (salah.length) throw new Error("Emel bukan staf berdaftar: " + salah.join(", "));
   return Object.assign({}, lama || { id: uid(), tahun: KK.tahun }, {
     jenis: d.jenis, aktiviti: d.aktiviti || "", nama: d.nama.trim(), penasihat: pen, kuota: d.kuota ? +d.kuota : "",
+    ketua: pen.includes(d.ketua) ? d.ketua : "", tempat: String(d.tempat || "").trim(), pemantau: String(d.pemantau || "").trim(),
     tingkatan: [1, 2, 3, 4, 5].filter((t) => d["t" + t]), aktif: !!d.aktif, bukaPilihan: !!d.bukaPilihan
   });
 }
@@ -207,7 +211,7 @@ function unitDetail(el, u) {
   const ahli = ahliUnit(u.id), bol = bolehUnit(u);
   const rows = ahli.map((a) => [muridLbl(a.m), E(a.jawatan || "Ahli Biasa"), a.sumber === "pilihan" ? pill("Pilihan murid", "cyan") : a.sumber === "agih" ? pill("Diagih", "ungu") : pill("Guru", "kelabu"),
     bol ? `<button type="button" class="kk-link" data-a="pindahAhli" data-id="${E(a.id)}">Pindah</button> · <button type="button" class="kk-link bahaya" data-a="buangAhli" data-id="${E(a.id)}">Keluarkan</button>` : ""]);
-  el.innerHTML = `<a class="kk-back" href="#/unit">← Semua unit</a>` + hdr(JN[u.jenis].toUpperCase(), u.nama, `Penasihat: ${E((u.penasihat || []).map(namaStaf).join(", ") || "belum ditetapkan")}${u.kuota ? " · Kuota " + u.kuota : ""}${u.tingkatan && u.tingkatan.length ? " · T" + u.tingkatan.join(", T") : ""}`,
+  el.innerHTML = `<a class="kk-back" href="#/unit">← Semua unit</a>` + hdr(JN[u.jenis].toUpperCase(), u.nama, `Penasihat: ${E((u.penasihat || []).map((e) => namaStaf(e) + (e === u.ketua ? " (Ketua)" : "")).concat(u.penasihatNama || []).join(", ") || "belum ditetapkan")}${u.tempat ? " · " + E(u.tempat) : ""}${u.kuota ? " · Kuota " + u.kuota : ""}${u.tingkatan && u.tingkatan.length ? " · T" + u.tingkatan.join(", T") : ""}`,
     btn("Cetak senarai", "cetakAhliUnit") + btn("Eksport Excel", "eksportAhliUnit") + (isPny() ? btn("Sunting unit", "unitSunting") : "") + (bol ? btnP("Tambah ahli", "tambahAhli") : "")) +
     tcard("Ahli (" + ahli.length + (u.kuota ? " / " + u.kuota : "") + ")", ["Murid", "Jawatan", "Sumber", ""], rows, { min: 620, kosong: "Belum ada ahli." }, `<a href="#/jawatan?unit=${E(u.id)}">Jawatan & pentaksiran ›</a>`);
 }
