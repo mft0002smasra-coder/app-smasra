@@ -135,7 +135,8 @@ aside2{display:none}
         }
         if (!baris) { gagal("Emel ini tidak dijumpai dalam DatabaseSTAFF (Emel1 / Emel2)."); return; }
         var peranan = [get(baris, 6), get(baris, 7), get(baris, 8)];
-        if (!peranan.some(function (v) { return v.toLowerCase() === "admin"; })) { gagal("Akaun ini tiada peranan Admin dalam DatabaseSTAFF."); return; }
+        // Sama seperti portal: Admin App ialah Role3 = "Admin App"
+        if (peranan[2].toLowerCase() !== "admin app") { gagal("Akaun ini bukan Admin App. Lajur Role3 dalam DatabaseSTAFF mesti 'Admin App'."); return; }
         sessionStorage.setItem(SESI, JSON.stringify({ email: em, nama: get(baris, 1) || em, admin: true, exp: Date.now() + TEMPOH }));
         location.reload();
       }).catch(function () { gagal("Gagal baca DatabaseSTAFF. Pastikan Sheet dikongsi 'Anyone with the link – Viewer'."); });
