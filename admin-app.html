@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin App · SMASRA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Sans+3:wght@400;600;700&family=Open+Sans:wght@400;600;700&family=Poppins:wght@500;600;700&family=Orbitron:wght@600;700&family=Rajdhani:wght@500;600;700&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,sans-serif;color:#0f172a;background:#f1f5f9}
+button,input,select{font:inherit}
+.top{height:64px;padding:0 24px;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top .t{font-weight:700;font-size:18px}
+.top .s{font-size:13px;color:#94a3b8}
+.wrap{display:flex;flex-wrap:wrap;min-height:calc(100% - 64px)}
+aside{flex:0 0 250px;background:#fff;border-right:1px solid #e2e8f0;padding:16px;max-height:calc(100vh - 64px);overflow-y:auto}
+aside .lbl{font-size:11px;letter-spacing:.08em;color:#64748b;font-weight:700;margin-bottom:10px}
+.nb{display:block;width:100%;text-align:left;border:0;cursor:pointer;border-radius:8px;margin-bottom:2px;padding:10px 12px;background:transparent;color:#0f172a;font-weight:600}
+.nb.on{font-weight:700}
+.nb.sub{padding:8px 12px 8px 30px;font-size:13px;color:#334155;font-weight:400}
+main{flex:999 1 420px;min-width:0;padding:24px 28px}
+.hd{color:#fff;border-radius:12px;padding:16px 20px;margin-bottom:18px}
+.hd .p{font-size:12px;opacity:.85;letter-spacing:.06em}
+.hd .g{font-size:22px;font-weight:700}
+.desc{margin:0 0 18px;font-size:14px}
+.card{border:1px solid;border-radius:12px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;min-width:0}
+.fl input,.fl select,.fl .ro{padding:10px 12px;border:1px solid;border-radius:8px;min-width:0;width:100%}
+.fl .ro{border-style:dashed;font-weight:400;font-size:13px;word-break:break-all}
+.acts{margin-top:22px;display:flex;gap:8px;flex-wrap:wrap}
+.btn{padding:10px 18px;border-radius:8px;border:0;font-weight:600;cursor:pointer}
+.btn2{padding:10px 18px;border-radius:8px;border:1px solid;font-weight:600;cursor:pointer;background:transparent}
+aside2{display:none}
+.side{flex:1 1 340px;min-width:0;background:#e2e8f0;padding:24px}
+.side .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.zb{padding:6px 10px;border-radius:6px;border:1px solid #94a3b8;background:#fff;cursor:pointer}
+.pv{margin-top:16px;border-radius:12px;padding:14px;transform-origin:top left}
+.pv .strip{border-radius:8px;height:28px;margin-bottom:12px}
+.pv .c{border:1px solid;border-radius:10px;padding:14px}
+.pv .c .a{font-size:12px;margin-bottom:4px}
+.pv .c .b{font-size:15px;font-weight:700;margin-bottom:10px}
+.pv .pill{display:inline-block;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600}
+.toast{position:fixed;right:20px;bottom:20px;background:#0f172a;color:#fff;padding:12px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:360px}
+.toast.on{opacity:1}
+.deny{padding:40px;font-size:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="t">Admin App · SMASRA</div>
+  <div class="s">Hanya Admin · Semua sambungan Sheet &amp; Apps Script</div>
+</div>
+<div id="deny" class="deny" hidden>Halaman ini hanya untuk Admin. <a href="index.html">Kembali ke portal</a></div>
+<div class="wrap" id="app">
+  <aside>
+    <div class="lbl">KUMPULAN TETAPAN</div>
+    <div id="nav"></div>
+  </aside>
+  <main id="main"></main>
+  <section class="side">
+    <div class="bar">
+      <div style="font-weight:700">Preview</div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="zb" id="zo">A−</button>
+        <span id="zl" style="font-size:13px;min-width:48px;text-align:center">100%</span>
+        <button class="zb" id="zi">A+</button>
+      </div>
+    </div>
+    <div class="pv" id="pv"></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Akses: hanya Admin (semakan di pelayar sahaja; pengesahan sebenar di pelayan) ---------- */
+  var user = null;
+  try { user = JSON.parse(localStorage.getItem("smasra_user") || "null"); } catch (e) { user = null; }
+  var isAdmin = !!user && [user.role, user.role2, user.role3].some(function (v) { return String(v || "").trim().toLowerCase() === "admin"; });
+  if (!isAdmin) {
+    document.getElementById("deny").hidden = false;
+    document.getElementById("app").hidden = true;
+    return;
+  }
+
+  /* ---------- Data tetapan (nilai dari kod & tangkapan skrin) ---------- */
+  var MASTER = "1EohV_hfuS6SDgiqDn--QQiM_y92_K4jvGyh87nA3HOo";
+  var PENYEMAK = ["Mohd Erzuddin bin Mahrilar", "Marshitha binti Abdul Rahman", "Noraslina binti Abu Hassan", "Noredah binti Ibrahim", "(semua pentadbir)"];
+
+  var T = {
+    portal:  { bg: "#050A1F", card: "#0B1A33", text: "#EAF0FF", dim: "#8CA3D8", line: "#1D2F55", field: "#081430", accent: "#4CC9F0", btn: "#03101F", head: "linear-gradient(90deg,#4361EE,#4CC9F0)", disp: "Orbitron, sans-serif", body: "Rajdhani, sans-serif" },
+    edaftar: { bg: "#eef2f7", card: "#ffffff", text: "#0A1930", dim: "#4a5a78", line: "#d6dde9", field: "#ffffff", accent: "#0B2E6B", btn: "#ffffff", head: "radial-gradient(circle at 20% 10%, #1d4a9e 0, #0B2E6B 55%, #050d1f 100%)", disp: "Inter, sans-serif", body: "Inter, sans-serif" },
+    erph:    { bg: "#f2f5fb", card: "#ffffff", text: "#14213d", dim: "#4a5878", line: "#d5deef", field: "#ffffff", accent: "#1d4fb8", btn: "#ffffff", head: "linear-gradient(90deg,#2563eb,#5B5BE0)", disp: "\"Source Sans 3\", sans-serif", body: "\"Source Sans 3\", sans-serif" },
+    markah:  { bg: "#f2f5fb", card: "#ffffff", text: "#14213d", dim: "#4a5878", line: "#d5deef", field: "#ffffff", accent: "#1D4FB8", btn: "#ffffff", head: "linear-gradient(90deg,#1D4FB8,#3B7DD8)", disp: "\"Source Sans 3\", sans-serif", body: "\"Open Sans\", sans-serif" },
+    koku:    { bg: "#070B14", card: "#0E1524", text: "#E6EDF7", dim: "#8FA3BF", line: "#1B2638", field: "#0B1220", accent: "#22D3EE", btn: "#06121f", head: "linear-gradient(135deg,#16233A,#0B1220)", disp: "Poppins, sans-serif", body: "Poppins, sans-serif" },
+    data:    { bg: "#050810", card: "#0B1222", text: "#EAF0FF", dim: "#8CA3D8", line: "#1A2740", field: "#081020", accent: "#4361EE", btn: "#ffffff", head: "linear-gradient(90deg,#4361EE,#7B2FF7)", disp: "Orbitron, sans-serif", body: "Rajdhani, sans-serif" },
+    kehadiran: { bg: "#050A1F", card: "#0B1430", text: "#EAF0FF", dim: "#8CA3D8", line: "#1D2F55", field: "#081430", accent: "#D9A62E", btn: "#1a1200", head: "linear-gradient(90deg,#D9A62E,#7C3AED,#059669)", disp: "Orbitron, sans-serif", body: "Rajdhani, sans-serif" },
+    lain:    { bg: "#F5F8FC", card: "#ffffff", text: "#0A1930", dim: "#4B5E7E", line: "#D8E2F0", field: "#ffffff", accent: "#0B5ED7", btn: "#ffffff", head: "linear-gradient(120deg,#081226,#0B5ED7)", disp: "Orbitron, sans-serif", body: "Rajdhani, sans-serif" },
+    sistem:  { bg: "#030b12", card: "#082A38", text: "#EAFFFB", dim: "#7FB8C2", line: "#1D4A50", field: "#03141b", accent: "#2be8d0", btn: "#021015", head: "linear-gradient(90deg,#2be8d0,#2ea8ff)", disp: "Orbitron, sans-serif", body: "Rajdhani, sans-serif" }
+  };
+
+  var P = [
+    { name: "Portal & akses", t: T.portal, subs: [
+      { name: "Portal utama", desc: "Pautan Apps Script utama dan Sheet utama yang dibaca oleh portal.", pv: ["Portal SMASRA", "Log masuk Google · Sheet utama"],
+        fields: [["Web App (API_URL)", "https://script.google.com/macros/s/AKfycbxNMX-PHWy4t8PdQhj-jekw9T8V7b1lN2M8sQ9d8jybfeSLvKS9jB8XuKbjjYRwshcz/exec"], ["Sheet utama (SPREADSHEET_ID)", MASTER], ["Google Client ID", "702368440468-u7uoc6396frmum2j0mllbc3llqi4tgbn.apps.googleusercontent.com"], ["Pautan Sheet", "docs.google.com/spreadsheets/d/" + MASTER]] },
+      { name: "Akses modul", desc: "Siapa boleh buka setiap modul ikut jawatan, Role dan Role2. Nilai lalai dari kod; Sheet TetapanAkses mengatasi jika diisi. Admin App sentiasa lulus.", pv: ["Akses modul", "Data murid · Jadual guru · Kaunseling · Laporan pentadbir"],
+        fields: [["Data murid · jawatan", "PPP (GURU DATA MURID)"], ["Data murid · role", "Admin"], ["Jadual guru · jawatan", "PPP (GURU JADUAL WAKTU)"], ["Jadual guru · role2", "Pentadbir"], ["Kaunseling · jawatan", "PPP (KAUNSELOR SEPENUH MASA)"], ["Kaunseling · role / role2", "Admin / Pentadbir"], ["Laporan pentadbir · role2", "Pentadbir"]] }
+    ] },
+    { name: "eDaftar Surat", t: T.edaftar, subs: [
+      { name: "Maklumat sekolah", desc: "Nama sekolah, kod pendek fail, logo dan warna yang dipaparkan dalam eDaftar.", pv: ["Kepala eDaftar Surat", "SMA/SMASRA Al-Asyraf · Daftar Surat"],
+        fields: [["Nama sekolah", "SMA/SMASRA Al-Asyraf"], ["Kod pendek (awalan fail)", "SMASRA"], ["URL logo", ""], ["Warna utama", "#0B2E6B"], ["Web App eDaftar", "Per sekolah · dalam Apps Script eDaftar"], ["Sheet eDaftar", "Per sekolah · SS_ID dalam ScriptProperties"]] },
+      { name: "Staf & kata laluan", desc: "Senarai staf yang boleh log masuk serta kata laluan Admin dan Pentadbir (disimpan sebagai hash).", pv: ["Log masuk", "Pengguna · Pentadbir · Admin"],
+        fields: [["Senarai staf", "Tab STAF"], ["Kata laluan Admin", "••••••"], ["Kata laluan Pentadbir", "••••••"], ["Tempoh sesi (jam)", "6"]] },
+      { name: "Folder & kod fail", desc: "Folder Drive tempat surat dimuat naik dan cara kod fail dicadangkan.", pv: ["Kod fail", "SMASRA.100-1/4/7 · 100-1/4/7"],
+        fields: [["URL folder simpan surat", ""], ["Format nama fail", "NO-SURAT_PERKARA"], ["Had muat naik (MB)", "10"], ["Cadangan kod automatik", "Ya"], ["Terima kod tanpa awalan", "Ya"], ["Tab rujukan", "KODING"]] }
+    ] },
+    { name: "e-RPH", t: T.erph, subs: [
+      { name: "Tetapan", desc: "Pasangan kunci dan nilai e-RPH. MINGGU1_MULA ialah tarikh Isnin bagi Minggu 1 dan menentukan nombor minggu.", pv: ["Tetapan e-RPH", "Minggu 1 bermula 1 April 2026"],
+        fields: [["MINGGU1_MULA (tarikh Isnin Minggu 1)", "2026-04-01 (01/04/2026)"], ["Kunci lain", "Tiada dalam tangkapan skrin; ikut Sheet eRPH_Tetapan"], ["Tindakan", "Tambah tetapan · Simpan tetapan"]] },
+      { name: "Penyemak", desc: "Pilih penyemak bagi setiap guru. Penyemak ialah staf berperanan Pentadbir dalam DatabaseSTAFF.", pv: ["Penyemak e-RPH", "Guru → penyemak"], penyemak: true,
+        fields: [["Pentadbir (penyemak)", "8 orang, dari DatabaseSTAFF"], ["Abdul Malek bin Mat Yasin", "Mohd Erzuddin bin Mahrilar"], ["Amirul Asyraff bin Sukiamanin", "Marshitha binti Abdul Rahman"], ["Anisah binti Abu Bakar", "Mohd Erzuddin bin Mahrilar"], ["Aslinah binti Masud (PK Pentadbiran)", "(semua pentadbir)"], ["Azizah binti Besar", "Noraslina binti Abu Hassan"], ["Badaratul Rafeah bte Abu Bakar", "Mohd Erzuddin bin Mahrilar"], ["Firdaus bin Ishak", "Noredah binti Ibrahim"], ["Ida Rohayu binti Tunot", "Marshitha binti Abdul Rahman"], ["Khairul Azmir bin Jahari", "Noredah binti Ibrahim"]] },
+      { name: "Kalendar", desc: "Kalendar akademik disimpan ikut tahun. Kalendar yang dimuat naik mengatasi MINGGU1_MULA.", pv: ["Kalendar akademik", "Mula sesi · Cuti penggal · Tamat sesi"],
+        fields: [["Tahun & kumpulan", "2026 · Kumpulan B (Melaka termasuk)"], ["Mula persekolahan", "12.01.2026"], ["Cuti Penggal 1", "21.03.2026 – 29.03.2026"], ["Cuti Pertengahan Tahun", "23.05.2026 – 07.06.2026"], ["Cuti Penggal 2", "29.08.2026 – 06.09.2026"], ["Tamat persekolahan · Cuti akhir", "04.12.2026 · 05.12.2026 – 31.12.2026"], ["Cuti perayaan (Kumpulan B)", "CNY 16, 19, 20.02.2026 · Aidilfitri 20.03.2026 (tambahan KPM)"], ["Lajur Sheet", "TAHUN · JENIS · NAMA · MULA · AKHIR"]] },
+      { name: "Sambungan", desc: "Sheet dan Web App e-RPH serta Sheet analisis.", pv: ["e-RPH", "Jadual RPH · Analisis"],
+        fields: [["Sheet e-RPH (ERP_SHEET_ID)", "1u5sK1oy179PI8Lc0x8eWBQ_SR_W8qWMUXVAhDEhgo7w"], ["Web App (ERP_API_URL)", "https://script.google.com/macros/s/AKfycbz1guqEIMvyhlCPuKV5V33nntli3CKEsrEr5wIuSWJJi2eSDMBXG8nEsu9zjmTgwEc6/exec"], ["Sheet analisis (ER_SHEET_ID)", "1l9YS_m19yIzhz6gy0MgAIoNSM0huXAWa95YdZJxuQZU"]] }
+    ] },
+    { name: "Markah", t: T.markah, subs: [
+      { name: "Peraturan", desc: "Peraturan kira markah dan akses guru. Hanya Pentadbir, Admin App dan guru dipilih boleh buka tab Tetapan.", pv: ["Peraturan markah", "Tingkatan atas · Ambang · Akses guru"],
+        fields: [["Tingkatan atas (TKT)", "4"], ["Ambang rendah", "5"], ["Ambang atas", "8"], ["Akses keputusan / tetapan / buka semula", "Ikut senarai guru dipilih"], ["Sheet", "1tNsTfxYL0HdfQiHWsLhcGUEOvIHDlz4I5N1hq-tX8bY"]] },
+      { name: "Subjek & gred", desc: "Senarai subjek mengikut kategori dan skala gred untuk Menengah Rendah dan Atas.", pv: ["Subjek & gred", "Teras · Agama · Elektif"],
+        fields: [["Subjek teras", "BM · BI · SEJ · MATH · SAINS"], ["Subjek agama", "LAM · USUL · SYA · MUI"], ["Subjek elektif (Tingkatan 4–5)", "PA · PERN · BAL"], ["PJK & PSV (tidak dikira)", "Tingkatan 1–5"], ["Skala gred", "Rendah dan Atas"]] },
+      { name: "Sambungan", desc: "Sheet dan Web App modul Markah.", pv: ["Markah", "Pengisian markah · Status"],
+        fields: [["Sheet (MU_SHEET_ID)", "1tNsTfxYL0HdfQiHWsLhcGUEOvIHDlz4I5N1hq-tX8bY"], ["Web App (MU_API_URL)", "https://script.google.com/macros/s/AKfycbx2MHUcmS5bGmJkPr_XNL2Sq85gpCnqL2TCkZydWVkZeEMS68PPEGCY5B7vn3Zse4P7/exec"]] }
+    ] },
+    { name: "Koku", t: T.koku, subs: [
+      { name: "Sambungan", desc: "Pautan Apps Script Koku. Pengurusan Koku tidak dipaparkan di sini.", pv: ["Sambungan Koku", "Web App Koku aktif"],
+        fields: [["Web App (KK_API_URL)", "https://script.google.com/macros/s/AKfycbxrzM2N2zIkSqEQ6fIhbhkxJhJKDNAuJJs8GRUYcw6cPXg67FCx-mCBY75Tg3rj095DBQ/exec"], ["Sheet Koku", "KK_ tables · dalam Apps Script Koku"]] }
+    ] },
+    { name: "Data & jadual", t: T.data, subs: [
+      { name: "Data murid", desc: "Sheet data murid (DatabaseMurid) dalam Spreadsheet utama.", pv: ["Data murid", "DatabaseMurid · Spreadsheet utama"],
+        fields: [["Sheet", MASTER], ["Tab", "DatabaseMurid"], ["Pautan Sheet", "docs.google.com/spreadsheets/d/" + MASTER]] },
+      { name: "Jadual guru & ganti", desc: "Jadual guru dan guru ganti dalam Spreadsheet utama.", pv: ["Jadual guru", "Jadual · Guru ganti"],
+        fields: [["Sheet", MASTER], ["Web App", "Guna Web App utama"]] },
+      { name: "Laporan guru bertugas", desc: "Sheet sebenar bot laporan guru bertugas.", pv: ["Guru bertugas", "Laporan harian"],
+        fields: [["Sheet (LGB_SPREADSHEET_ID)", "1cmYZlMRGXZB4LmrCowJcmfnbY4LiKhuvE9FIoamWl2s"]] },
+      { name: "Permohonan cuti", desc: "Sheet permohonan cuti.", pv: ["Permohonan cuti", "Permohonan · Kelulusan"],
+        fields: [["Sheet (PC_SPREADSHEET_ID)", "1AJQQ08we1ooE-Cixgiq-XGrs3xkc7zYDqm0If4oiYi8"]] },
+      { name: "Kehadiran staf", desc: "Sheet rekod kehadiran staf.", pv: ["Kehadiran staf", "Rekod kehadiran staf"],
+        fields: [["Sheet (RKS_SHEET_ID)", "1gCC26pdp5dqMwEYg6gzuGaiXhq6iA1M3gruLkkIzO5s"]] }
+    ] },
+    { name: "Kehadiran & kaunseling", t: T.kehadiran, subs: [
+      { name: "Kehadiran murid", desc: "Borang, Web App dan Sheet kehadiran murid.", pv: ["Kehadiran murid", "Borang · Analisis"],
+        fields: [["Sheet (KM_SHEET_ID)", "1ZjUjYPY5QBxOrOIDI6PixpS5ygdatAsZ4HT_uT-iMMA"], ["Web App (KM_API_URL)", "https://script.google.com/macros/s/AKfycbwNJgwaxELxNJ1jmRbqszvy_uphXhazSjTwplL2IxuVLyTJ9FZnQqe8eUNvnyPBK3p7/exec"]] },
+      { name: "Kaunseling & keberadaan", desc: "Web App kaunseling dan Sheet Kaunseling.", pv: ["Tempahan kaunseling", "Tempahan · Keberadaan murid"],
+        fields: [["Web App (KN_API_URL)", "https://script.google.com/macros/s/AKfycbyZuruVgM_cKNdeHltzRIFbTXWOTnemNNFT9SaUZ0DvgFCgl9ursgFO2z7NbfI_73mc/exec"], ["Sheet Kaunseling", "17WFKbOCBOLzp7BRHy4DVDmqSI8H5RxkKH5opS1ZvOB0"], ["Sheet keberadaan", MASTER]] }
+    ] },
+    { name: "Lain-lain", t: T.lain, subs: [
+      { name: "Tempahan bilik", desc: "Web App tempahan bilik.", pv: ["Tempahan bilik", "Kalendar bilik"],
+        fields: [["Web App (GAS_URL)", "https://script.google.com/macros/s/AKfycbxByKjjQ9ijouBnX7FbKzvtfNtZzbu0WpXfgwDsDIoDBT2nXXqIaY7gGBjG20xu3EtI/exec"]] },
+      { name: "Erks database", desc: "Web App pangkalan data ERKS.", pv: ["Erks database", "Pangkalan data ERKS"],
+        fields: [["Web App (DB_API_URL)", "https://script.google.com/macros/s/AKfycbzpMRGdwOUp9h6WagE04JMsZHajgIqd08BSL-9_oQdLOKk1FLC9PpsWyzCU1Irqbv9o/exec"]] },
+      { name: "Kewangan", desc: "Tiga Google Form kewangan.", pv: ["Kewangan", "Tiga borang kewangan"],
+        fields: [["Borang 1", "docs.google.com/forms/d/e/1FAIpQLScy5oi8UvCWU_huIkZTXCWWAjWsgmXMzoAgG_NfAYVLsPZmsQ/viewform"], ["Borang 2", "docs.google.com/forms/d/e/1FAIpQLSczjONO0Hrz2Js3SjMOKdEXXIxZlYycf_COCEIvfgQkUFfyMw/viewform"], ["Borang 3", "docs.google.com/forms/d/e/1FAIpQLSf5s3rFQBXyXu4O7imAumQISCD_sk-efK5sFxrM9H5gCM992A/viewform"]] }
+    ] },
+    { name: "Sistem", t: T.sistem, subs: [
+      { name: "Penampilan & embed", desc: "Favicon, izin embed dalam laman web sekolah dan sumber fon.", pv: ["Embed laman web", "Paparan dalam iframe"],
+        fields: [["Favicon", "logo.png (auto)"], ["Benarkan embed", "Ya"], ["Sumber fon", "Inter"], ["Tema lalai", "Cerah"]] },
+      { name: "Sandaran & log", desc: "Tab log, kekerapan sandaran dan tindakan baiki data sekali jalan.", pv: ["Sandaran", "Sandaran terakhir · Isnin"],
+        fields: [["Tab log", "LOG"], ["Segar cache (jam)", "6"], ["Kekerapan sandaran", "Mingguan"], ["Tindakan", "Baiki data"]] }
+    ] }
+  ];
+
+  /* ---------- Keadaan ---------- */
+  var LINK = /script\.google|docs\.google|[A-Za-z0-9_-]{28,}/;
+  var state = { pi: 0, si: 0, open: true, zoom: 1 };
+  var STORE = "smasra_admin_app";
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch (e) { saved = {}; }
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function toast(msg) {
+    var el = document.getElementById("toast");
+    el.textContent = msg; el.classList.add("on");
+    clearTimeout(toast._t); toast._t = setTimeout(function () { el.classList.remove("on"); }, 2600);
+  }
+
+  /* ---------- Render ---------- */
+  function render() {
+    var base = "display:block;width:100%;text-align:left;border:0;cursor:pointer;border-radius:8px;margin-bottom:2px;";
+    var navHtml = P.map(function (p, i) {
+      var on = i === state.pi;
+      var head = base + "padding:10px 12px;margin-top:6px;" + (on ? "background:" + p.t.bg + ";color:" + p.t.accent + ";font-weight:700" : "background:transparent;color:#0f172a;font-weight:600");
+      var h = '<button class="nb" data-tog="' + i + '" style="' + head + '">' + (on && state.open ? "▾" : "▸") + " " + esc(p.name) + "</button>";
+      if (on && state.open) {
+        h += p.subs.map(function (s, j) {
+          var st = base + "padding:8px 12px 8px 30px;font-size:13px;" + (j === state.si ? "background:" + p.t.accent + ";color:" + p.t.btn + ";font-weight:700" : "background:transparent;color:#334155");
+          return '<button data-sub="' + i + ":" + j + '" style="' + st + '">' + esc(s.name) + "</button>";
+        }).join("");
+      }
+      return "<div>" + h + "</div>";
+    }).join("");
+    document.getElementById("nav").innerHTML = navHtml;
+
+    var p = P[state.pi], t = p.t, s = p.subs[state.si] || p.subs[0];
+    var ro = s.fields.some(function (f) { return LINK.test(String(f[1])); });
+    var key = state.pi + ":" + state.si;
+    var store = saved[key] || {};
+
+    var fieldsHtml = s.fields.map(function (f, i) {
+      var label = esc(f[0]), val = store[i] != null ? store[i] : f[1];
+      var inner;
+      if (ro) {
+        inner = '<div class="ro" style="background:' + t.field + ";color:" + t.text + ";border-color:" + t.line + '">' + esc(f[1]) + "</div>";
+      } else if (s.penyemak && i > 0) {
+        var opts = [val].concat(PENYEMAK.filter(function (n) { return n !== val; }));
+        inner = '<select data-f="' + i + '" style="background:' + t.field + ";color:" + t.text + ";border-color:" + t.line + '">' + opts.map(function (o) { return '<option value="' + esc(o) + '">' + esc(o) + "</option>"; }).join("") + "</select>";
+      } else {
+        inner = '<input data-f="' + i + '" value="' + esc(val) + '" style="background:' + t.field + ";color:" + t.text + ";border-color:" + t.line + '">';
+      }
+      return '<label class="fl" style="color:' + t.dim + '">' + label + inner + "</label>";
+    }).join("");
+
+    var acts = ro ? "" :
+      '<div class="acts"><button class="btn" id="simpan" style="background:' + t.accent + ";color:" + t.btn + '">Simpan perubahan</button>' +
+      '<button class="btn2" id="batal" style="border-color:' + t.line + ";color:" + t.text + ';background:' + t.card + '">Batal</button></div>';
+
+    document.getElementById("main").innerHTML =
+      '<div class="hd" style="background:' + t.head + '"><div class="p" style="font-family:' + t.disp + '">' + esc(p.name) + '</div><div class="g" style="font-family:' + t.disp + '">' + esc(s.name) + "</div></div>" +
+      '<p class="desc" style="color:' + t.dim + '">' + esc(s.desc) + "</p>" +
+      '<div class="card" style="background:' + t.card + ";border-color:" + t.line + ';font-family:' + t.body + ';color:' + t.text + '"><div class="grid">' + fieldsHtml + "</div></div>" + acts;
+
+    document.getElementById("pv").style.transform = "scale(" + state.zoom + ")";
+    document.getElementById("pv").style.background = t.bg;
+    document.getElementById("pv").style.fontFamily = t.body;
+    document.getElementById("pv").innerHTML =
+      '<div class="strip" style="background:' + t.head + '"></div>' +
+      '<div class="c" style="background:' + t.card + ";border-color:" + t.line + ';color:' + t.text + '">' +
+      '<div class="a" style="color:' + t.dim + '">' + esc(s.pv[0]) + '</div>' +
+      '<div class="b">' + esc(s.pv[1]) + "</div>" +
+      (ro ? "" : '<div class="pill" style="background:' + t.accent + ";color:" + t.btn + '">Simpan perubahan</div>') +
+      "</div>";
+    document.getElementById("zl").textContent = Math.round(state.zoom * 100) + "%";
+  }
+
+  /* ---------- Acara ---------- */
+  document.getElementById("nav").addEventListener("click", function (e) {
+    var tog = e.target.closest("[data-tog]"), sub = e.target.closest("[data-sub]");
+    if (tog) {
+      var i = +tog.getAttribute("data-tog");
+      if (i === state.pi && state.open) state.open = false;
+      else { state.pi = i; state.si = 0; state.open = true; }
+    } else if (sub) {
+      var parts = sub.getAttribute("data-sub").split(":");
+      state.pi = +parts[0]; state.si = +parts[1]; state.open = true;
+    } else return;
+    render();
+  });
+  document.getElementById("main").addEventListener("click", function (e) {
+    if (e.target.id === "batal") { render(); return; }
+    if (e.target.id === "simpan") {
+      var key = state.pi + ":" + state.si;
+      var vals = {};
+      document.querySelectorAll("#main [data-f]").forEach(function (el) { vals[el.getAttribute("data-f")] = el.value; });
+      saved[key] = vals;
+      try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (err) {}
+      toast("Disimpan dalam pelayar ini. Sambungan ke Sheet belum dipasang.");
+    }
+  });
+  document.getElementById("zi").addEventListener("click", function () { state.zoom = Math.min(1.5, +(state.zoom + 0.25).toFixed(2)); render(); });
+  document.getElementById("zo").addEventListener("click", function () { state.zoom = Math.max(0.5, +(state.zoom - 0.25).toFixed(2)); render(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
