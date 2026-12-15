@@ -121,13 +121,24 @@ aside2{display:none}
       if (!em) { ralat.textContent = "Sila masukkan emel."; ralat.hidden = false; return; }
       btn.disabled = true; btn.textContent = "Mengesahkan...";
       function gagal(msg) { ralat.textContent = msg; ralat.hidden = false; btn.disabled = false; btn.textContent = "Log Masuk"; }
-      fetch(API_URL + "?action=getUser&email=" + encodeURIComponent(em)).then(function (r) { return r.json(); }).then(function (d) {
-        if (!d || !d.found) { gagal("Emel tidak berdaftar dalam sistem. Hubungi admin sekolah."); return; }
-        var admin = [d.role, d.role2, d.role3].some(function (v) { return String(v || "").trim().toLowerCase() === "admin"; });
-        if (!admin) { gagal("Akaun ini bukan Admin."); return; }
-        sessionStorage.setItem(SESI, JSON.stringify({ email: em, nama: d.nama || em, admin: true, exp: Date.now() + TEMPOH }));
+      // Baca terus DatabaseSTAFF (Sheet utama, sama seperti portal): A=Gambar B=Nama E=Emel1 F=Emel2 G=Role H=Role2 I=Role3
+      var SHEET_UTAMA = "1EohV_hfuS6SDgiqDn--QQiM_y92_K4jvGyh87nA3HOo";
+      var url = "https://docs.google.com/spreadsheets/d/" + SHEET_UTAMA + "/gviz/tq?tqx=out:json&sheet=" + encodeURIComponent("DatabaseSTAFF") + "&headers=1&_ts=" + Date.now();
+      fetch(url, { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+        var j = JSON.parse(t.substring(t.indexOf("{"), t.lastIndexOf("}") + 1));
+        var rows = (j.table && j.table.rows) || [];
+        var get = function (c, i) { return c[i] && c[i].v != null ? String(c[i].v).trim() : ""; };
+        var baris = null;
+        for (var i = 0; i < rows.length; i++) {
+          var c = rows[i].c || [];
+          if (get(c, 4).toLowerCase() === em || get(c, 5).toLowerCase() === em) { baris = c; break; }
+        }
+        if (!baris) { gagal("Emel ini tidak dijumpai dalam DatabaseSTAFF (Emel1 / Emel2)."); return; }
+        var peranan = [get(baris, 6), get(baris, 7), get(baris, 8)];
+        if (!peranan.some(function (v) { return v.toLowerCase() === "admin"; })) { gagal("Akaun ini tiada peranan Admin dalam DatabaseSTAFF."); return; }
+        sessionStorage.setItem(SESI, JSON.stringify({ email: em, nama: get(baris, 1) || em, admin: true, exp: Date.now() + TEMPOH }));
         location.reload();
-      }).catch(function () { gagal("Ralat sambungan ke server. Cuba lagi."); });
+      }).catch(function () { gagal("Gagal baca DatabaseSTAFF. Pastikan Sheet dikongsi 'Anyone with the link – Viewer'."); });
     });
     return;
   }
